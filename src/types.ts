@@ -166,6 +166,7 @@ export interface AuthorityCorrectionProposal {
   reason: string;
   submittedBy: string;
   submittedAt: string;
+  myVote?: boolean;
   votesFor: number;
   votesAgainst: number;
   status: 'inceleniyor' | 'onaylandi' | 'reddedildi';

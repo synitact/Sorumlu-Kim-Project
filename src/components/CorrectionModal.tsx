@@ -1,3 +1,4 @@
+import {displayName} from '../participation';
 import {SendEntry} from './SendEntry';
 import React, { useState } from 'react';
 import { 
@@ -38,6 +39,7 @@ export const CorrectionModal: React.FC<CorrectionModalProps> = ({
   );
   const [reason, setReason] = useState('');
   const [docUrl, setDocUrl] = useState('');
+  const [anonymous,setAnonymous] = useState(true);
   const [submittedBy, setSubmittedBy] = useState('');
 
   const streetProposals = proposals.filter((p) => p.streetId === street.id);
@@ -45,10 +47,11 @@ export const CorrectionModal: React.FC<CorrectionModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!reason.trim()) return;
+    if (reason.trim().length > 4000) return alert('En fazla 4000 karakter girin.');
     if (proposedAuth === street.authorityType) return alert('Farklı bir kurum seçin.');
 
     const newProp: AuthorityCorrectionProposal = {
-      id: `prop-${Date.now()}`,
+      id: crypto.randomUUID(),
       ticket: crypto.randomUUID(),
       streetId: street.id,
       streetName: street.name,
@@ -56,14 +59,16 @@ export const CorrectionModal: React.FC<CorrectionModalProps> = ({
       proposedAuthority: proposedAuth,
       officialDocUrl: docUrl.trim() || undefined,
       reason: reason.trim(),
-      submittedBy: submittedBy.trim() || 'Duyarlı Yurttaş',
+      submittedBy: displayName(anonymous,submittedBy),
       submittedAt: new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }),
       votesFor: 1,
+      myVote: true,
       votesAgainst: 0,
       status: 'inceleniyor',
     };
 
     if (!onAddProposal(newProp)) return;
+    setAnonymous(true); setSubmittedBy('');
     setReason('');
     setDocUrl('');
     confetti({ particleCount: 40, spread: 60, origin: { y: 0.7 } });
@@ -146,16 +151,17 @@ export const CorrectionModal: React.FC<CorrectionModalProps> = ({
               />
             </div>
             <div>
-              <label className="text-neutral-600 text-[11px] block mb-1 font-semibold">
-                Adınız / Mesleğiniz (Opsiyonel)
-              </label>
-              <input
-                type="text"
+              <label className="block text-xs">
+                  <input type="checkbox" checked={anonymous} onChange={e=>{setAnonymous(e.target.checked); setSubmittedBy('');}} /> Anonim kaydet (giriş gerekmez)
+                </label>
+                <p className="text-xs">Metne kişisel bilgi yazmayın. Takma ad yalnızca bu cihazda görünür.</p>
+                {!anonymous && <input
+                type="text" maxLength={60} aria-label="Takma ad"
                 value={submittedBy}
                 onChange={(e) => setSubmittedBy(e.target.value)}
-                placeholder="Örn: Av. Selim K. / Şehir Plancısı"
+                placeholder="Takma ad (isteğe bağlı)"
                 className="w-full bg-[#F8F9FA] rounded-xl border border-neutral-300 p-2 text-[#121212] focus:outline-none focus:border-[#121212] focus:bg-white text-xs font-medium"
-              />
+              />}
             </div>
           </div>
 

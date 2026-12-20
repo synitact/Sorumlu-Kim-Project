@@ -1,3 +1,4 @@
+import {duplicate, vote} from './participation';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -204,6 +205,7 @@ export default function App() {
 
   // Add new complaint
   const handleAddComplaint = (newComp: Complaint) => {
+    if (complaints.some(c=>duplicate(c,newComp))) { alert("Bu bildirim zaten kayıtlı."); return false; }
     return setComplaints((prev) => [newComp, ...prev]);
   };
 
@@ -235,6 +237,7 @@ export default function App() {
 
   // Add correction proposal
   const handleAddProposal = (newProp: AuthorityCorrectionProposal) => {
+    if (proposals.some(p=>duplicate(p,newProp))) { alert("Bu öneri zaten kayıtlı."); return false; }
     return setProposals((prev) => [newProp, ...prev]);
   };
 
@@ -242,12 +245,7 @@ export default function App() {
   const handleVoteProposal = (proposalId: string, isFor: boolean) => {
     setProposals((prev) =>
       prev.map((p) => {
-        if (p.id !== proposalId) return p;
-        return {
-          ...p,
-          votesFor: isFor ? p.votesFor + 1 : p.votesFor,
-          votesAgainst: !isFor ? p.votesAgainst + 1 : p.votesAgainst,
-        };
+        return p.id === proposalId ? vote(p,isFor) : p;
       })
     );
   };

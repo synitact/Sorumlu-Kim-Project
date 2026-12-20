@@ -1,3 +1,4 @@
+import {displayName} from '../participation';
 import {SendEntry} from './SendEntry';
 import React, { useState } from 'react';
 import { 
@@ -52,6 +53,7 @@ export const ComplaintList: React.FC<ComplaintListProps> = ({
   const [formCategory, setFormCategory] = useState<ComplaintCategory>('asfalt_cukur');
   const [formTitle, setFormTitle] = useState('');
   const [formDesc, setFormDesc] = useState('');
+  const [anonymous,setAnonymous] = useState(true);
   const [formAuthor, setFormAuthor] = useState('');
 
   // Filter complaints
@@ -73,12 +75,13 @@ export const ComplaintList: React.FC<ComplaintListProps> = ({
   const handleCreateComplaint = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formTitle.trim() || !formDesc.trim()) return;
+    if (formTitle.trim().length > 200 || formDesc.trim().length > 4000) return alert('Başlık en fazla 200, açıklama 4000 karakter olabilir.');
 
     const matchedStreet = streets.find((s) => s.id === formStreetId);
     if (!matchedStreet) return alert('Lütfen geçerli bir yol seçin.');
 
     const newComp: Complaint = {
-      id: `comp-${Date.now()}`,
+      id: crypto.randomUUID(),
       ticket: crypto.randomUUID(),
       streetId: matchedStreet.id,
       roadSnapshot: matchedStreet,
@@ -89,7 +92,7 @@ export const ComplaintList: React.FC<ComplaintListProps> = ({
       category: formCategory,
       title: formTitle.trim(),
       description: formDesc.trim(),
-      author: formAuthor.trim() || 'Duyarlı Yurttaş',
+      author: displayName(anonymous,formAuthor),
       date: new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }),
       status: 'beklemede',
       upvotes: 1,
@@ -99,6 +102,7 @@ export const ComplaintList: React.FC<ComplaintListProps> = ({
 
     if (!onAddComplaint(newComp)) return;
     setShowAddModal(false);
+    setAnonymous(true); setFormAuthor('');
     setFormTitle('');
     setFormDesc('');
     confetti({ particleCount: 50, spread: 60, origin: { y: 0.8 } });
@@ -437,14 +441,17 @@ export const ComplaintList: React.FC<ComplaintListProps> = ({
 
               {/* Author */}
               <div>
-                <label className="text-neutral-600 text-[11px] block mb-1 font-semibold">Adınız veya Takma İsim (Opsiyonel)</label>
-                <input
-                  type="text"
+                <label className="block text-xs">
+                  <input type="checkbox" checked={anonymous} onChange={e=>{setAnonymous(e.target.checked); setFormAuthor('');}} /> Anonim kaydet (giriş gerekmez)
+                </label>
+                <p className="text-xs">Metne kişisel bilgi yazmayın. Takma ad yalnızca bu cihazda görünür.</p>
+                {!anonymous && <input
+                  type="text" maxLength={60} aria-label="Takma ad"
                   value={formAuthor}
                   onChange={(e) => setFormAuthor(e.target.value)}
-                  placeholder="Örn: Caner D."
+                  placeholder="Takma ad (isteğe bağlı)"
                   className="w-full bg-[#F8F9FA] rounded-xl border border-neutral-300 p-2 text-[#121212] focus:outline-none focus:border-[#121212] focus:bg-white text-xs font-medium"
-                />
+                />}
               </div>
 
               {/* Action Buttons */}
@@ -461,7 +468,7 @@ export const ComplaintList: React.FC<ComplaintListProps> = ({
                   className="px-4 py-1.5 bg-[#121212] hover:bg-neutral-800 text-white font-bold flex items-center gap-1.5 shadow-xs uppercase tracking-tight"
                 >
                   <Send className="w-3.5 h-3.5 text-white" />
-                  <span>Şikayeti Yayınla</span>
+                  <span>Cihaza kaydet</span>
                 </button>
               </div>
             </form>
