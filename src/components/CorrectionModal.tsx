@@ -47,6 +47,10 @@ export const CorrectionModal: React.FC<CorrectionModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!reason.trim()) return;
+    if (docUrl.trim()) {
+      try { if (new URL(docUrl.trim()).protocol !== 'https:') throw Error(); }
+      catch { return alert('Geçerli bir HTTPS belge adresi girin.'); }
+    }
     if (reason.trim().length > 4000) return alert('En fazla 4000 karakter girin.');
     if (proposedAuth === street.authorityType) return alert('Farklı bir kurum seçin.');
 
@@ -178,7 +182,7 @@ export const CorrectionModal: React.FC<CorrectionModalProps> = ({
               className="px-4 py-1.5 bg-[#121212] hover:bg-neutral-800 text-white font-bold flex items-center gap-1.5 shadow-xs uppercase tracking-tight"
             >
               <Send className="w-3.5 h-3.5 text-white" />
-              <span>Düzeltme Önerisi Gönder</span>
+              <span>Öneriyi cihaza kaydet</span>
             </button>
           </div>
         </form>
@@ -205,7 +209,7 @@ export const CorrectionModal: React.FC<CorrectionModalProps> = ({
                 <p className="text-neutral-700 text-[11px] leading-relaxed">{prop.reason}</p>
 
                 <SendEntry row={prop} />
-                {prop.officialDocUrl && (
+                {prop.officialDocUrl?.startsWith('https://') && (
                   <a
                     href={prop.officialDocUrl}
                     target="_blank"

@@ -67,12 +67,12 @@ export const PetitionGenerator: React.FC<PetitionGeneratorProps> = ({
         selectedStreets: selectedStreets,
         city: pStreet.city,
         district: pStreet.district,
-        targetAuthorityName: `${pStreet.city.toUpperCase()} ${pAuth.fullNamePrefix}`,
+        targetAuthorityName: pStreet.authorityCustomName || `${pStreet.city.toUpperCase()} ${pAuth.fullNamePrefix}`,
         targetDepartment: pAuth.departmentName,
         incidentDetails: `${selectedStreets.map((s) => s.name).join(', ')} güzergahı boyunca tespit edilen yol ve altyapı bozulmaları can ve mal güvenliğini tehdit etmektedir.`,
       }));
     }
-  }, [selectedStreets]);
+  }, [selectedStreets.map(s=>s.id).join(",")]);
 
   // Pre-set templates on category change
   const handleCategoryChange = (category: ComplaintCategory) => {
@@ -118,16 +118,18 @@ export const PetitionGenerator: React.FC<PetitionGeneratorProps> = ({
 
   const petitionText = generatePetitionText(formData);
 
-  const handleCopyText = () => {
-    navigator.clipboard.writeText(petitionText);
+  const handleCopyText = async () => {
+    try { await navigator.clipboard.writeText(petitionText); }
+    catch { alert('Kopyalanamadı. Tarayıcı iznini kontrol edin.'); return; }
     setCopied(true);
     confetti({ particleCount: 50, spread: 60, origin: { y: 0.8 } });
     haptic('success');
     setTimeout(() => setCopied(false), 3000);
   };
 
-  const handleDownloadPDF = () => {
-    downloadPetitionPDF(formData);
+  const handleDownloadPDF = async () => {
+    try { await downloadPetitionPDF(formData); }
+    catch { alert('PDF oluşturulamadı. Yazdır seçeneğini kullanabilirsiniz.'); return; }
     confetti({ particleCount: 70, spread: 70, origin: { y: 0.8 } });
     haptic('success');
   };
@@ -137,6 +139,9 @@ export const PetitionGenerator: React.FC<PetitionGeneratorProps> = ({
   // Validation & step config
   const tcknDigits = formData.applicantTckn.replace(/\D/g, '');
   const step1Valid = formData.applicantName.trim().length > 1 && tcknDigits.length === 11;
+  const mixed = selectedStreets.some(s => s.authorityType !== primaryStreet?.authorityType ||
+    s.city !== primaryStreet.city || (s.authorityType === 'ILCE' && s.district !== primaryStreet.district));
+  const step2Valid = [formData.incidentDetails,formData.subjectTitle,formData.demandRequest].every(t=>!!t?.trim());
   const steps: { n: 1 | 2 | 3; label: string }[] = [
     { n: 1, label: 'Bilgileriniz' },
     { n: 2, label: 'Şikayet' },
@@ -201,6 +206,7 @@ export const PetitionGenerator: React.FC<PetitionGeneratorProps> = ({
       {/* Step content */}
       <div className="bg-white rounded-xl border border-neutral-300 p-4 sm:p-5 shadow-xs">
         {/* STEP 1 — Applicant info */}
+        <p className="text-xs">Dilekçe taslağı cihazda hazırlanır. Tahmini kurumu ve metni başvurmadan önce kontrol edin. Anonim bildirim için Şikayetler bölümünü kullanın.</p>
         {step === 1 && (
           <div className="space-y-3.5 text-xs">
             <h2 className="text-sm font-black text-[#121212]">Kişisel Bilgileriniz</h2>
@@ -239,6 +245,8 @@ export const PetitionGenerator: React.FC<PetitionGeneratorProps> = ({
         )}
 
         {/* STEP 2 — Complaint */}
+        {mixed && <p role="alert">Farklı kurumlar için ayrı dilekçeler hazırlayın.</p>}
+        {step === 2 && !step2Valid && <p>Konu, açıklama ve talep boş bırakılamaz.</p>}
         {step === 2 && (
           <div className="space-y-3.5 text-xs">
             <h2 className="text-sm font-black text-[#121212]">Şikayet / Talep</h2>
@@ -285,7 +293,7 @@ export const PetitionGenerator: React.FC<PetitionGeneratorProps> = ({
         )}
 
         {/* STEP 3 — Preview + actions */}
-        {step === 3 && (
+        {step === 3 && !mixed && (
           <div className="space-y-3">
             {/* Actions */}
             <div className="flex flex-wrap items-center gap-2">
@@ -371,7 +379,7 @@ export const PetitionGenerator: React.FC<PetitionGeneratorProps> = ({
 
         {step < 3 && (
           <button
-            disabled={step === 1 && !step1Valid}
+            disabled={mixed || (step === 1 && !step1Valid) || (step === 2 && !step2Valid)}
             onClick={() => setStep((step + 1) as 1 | 2 | 3)}
             className="bg-[#121212] hover:bg-neutral-800 text-white font-bold py-2 px-5 rounded-xl flex items-center gap-1.5 text-xs transition disabled:opacity-40 disabled:cursor-not-allowed">
             {step === 1 ? 'Devam Et' : 'Önizle'} <ArrowRight className="w-4 h-4" />
