@@ -243,7 +243,7 @@ export const StreetDetailPanel: React.FC<StreetDetailPanelProps> = ({
 
           <div>
             <div className="font-black text-sm text-[#121212]">
-              {street.authorityCustomName || meta.fullNamePrefix}
+              Tahmini kurum · {street.authorityCustomName || meta.fullNamePrefix}
             </div>
             <div className="text-[11px] text-neutral-600 font-medium mt-0.5">
               {meta.departmentName}

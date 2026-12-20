@@ -1,6 +1,23 @@
 import { AuthorityType, ProvinceMeta, RoadType, StreetSegment, TurkeyRegion } from '../types';
 
 // Complete 81 Provinces of Turkey with geographic centers, metropolitan status and regions
+export function validPath(points: [number,number][]) {
+  return points.length >= 2 && points.every(([y,x]) =>
+    Number.isFinite(y) && Number.isFinite(x) && Math.abs(y)<=90 && Math.abs(x)<=180);
+}
+
+export function pathMeters(points: [number,number][]) {
+  if (!validPath(points)) return 0;
+  const rad = Math.PI / 180;
+  let meters = 0;
+  for (let i=1; i<points.length; i++) {
+    const [y,x] = points[i-1], [b,a] = points[i];
+    const h = Math.sin((b-y)*rad/2)**2 + Math.cos(y*rad)*Math.cos(b*rad)*Math.sin((a-x)*rad/2)**2;
+    meters += 12742000 * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  return Math.round(meters);
+}
+
 export const TURKEY_PROVINCES: ProvinceMeta[] = [
   { code: '01', name: 'Adana', isMetropolitan: true, region: 'Akdeniz', center: [37.0000, 35.3213], zoom: 12, majorDistricts: ['Seyhan', 'Yüreğir', 'Çukurova', 'Sarıçam', 'Ceyhan', 'Kozan'] },
   { code: '02', name: 'Adıyaman', isMetropolitan: false, region: 'Güneydoğu Anadolu', center: [37.7648, 38.2786], zoom: 13, majorDistricts: ['Merkez', 'Kahta', 'Besni', 'Gölbaşı'] },
@@ -262,7 +279,8 @@ export async function fetchLiveRoadsFromOverpass(
     data.elements.forEach((elem: any) => {
       if (elem.type === 'way' && elem.geometry && elem.geometry.length >= 2) {
         const tags = elem.tags || {};
-        const coords: [number, number][] = elem.geometry.map((pt: any) => [pt.lat, pt.lon]);
+        const coords: [number, number][] = elem.geometry.map((pt: any) => [pt?.lat, pt?.lon]);
+        if (!validPath(coords)) return;
         
         // Calculate center and rough length
         const centerLat = coords.reduce((acc, curr) => acc + curr[0], 0) / coords.length;
@@ -297,7 +315,7 @@ export async function fetchLiveRoadsFromOverpass(
                 : `${provinceName.toUpperCase()} İL ÖZEL İDARESİ`,
           coordinates: coords,
           center: [centerLat, centerLng],
-          lengthMeters: Math.round(coords.length * 45),
+          lengthMeters: pathMeters(coords),
           laneCount: parseInt(tags.lanes || '2', 10),
           speedLimit: parseInt(tags.maxspeed || (classification.authorityType === 'KGM' ? '110' : '50'), 10),
           status: 'normal',
@@ -400,10 +418,11 @@ export async function fetchRoadByOsmWay(
     if (!res.ok) return null;
     const data = await res.json();
     const el = (data.elements || []).find((e: any) => e.type === 'way' && e.geometry && e.geometry.length >= 2);
-    if (!el) return null;
+    if (!el || el.id !== osmId || !el.tags?.highway) return null;
 
     const tags = el.tags || {};
-    const coords: [number, number][] = el.geometry.map((pt: any) => [pt.lat, pt.lon]);
+    const coords: [number, number][] = el.geometry.map((pt: any) => [pt?.lat, pt?.lon]);
+    if (!validPath(coords)) return null;
     const centerLat = coords.reduce((acc, c) => acc + c[0], 0) / coords.length;
     const centerLng = coords.reduce((acc, c) => acc + c[1], 0) / coords.length;
     const classification = classifyRoadAuthority(tags, provinceName);
@@ -428,7 +447,7 @@ export async function fetchRoadByOsmWay(
               : `${provinceName.toUpperCase()} İL ÖZEL İDARESİ`,
       coordinates: coords,
       center: [centerLat, centerLng],
-      lengthMeters: Math.round(coords.length * 45),
+      lengthMeters: pathMeters(coords),
       laneCount: parseInt(tags.lanes || '2', 10),
       speedLimit: parseInt(tags.maxspeed || (classification.authorityType === 'KGM' ? '110' : '50'), 10),
       status: 'normal',
@@ -453,9 +472,7 @@ export async function fetchRoadAtLocation(lat: number, lng: number): Promise<Str
     // 1. Fast reverse-geocode via Nominatim
     const nomUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`;
     const res = await fetch(nomUrl, {
-      headers: {
-        'User-Agent': 'SorumluKim-RoadChecker/2.0 (info@sorumlukim.gov.tr)',
-      },
+      headers: { Accept: 'application/json' },
     });
 
     if (!res.ok) return null;
@@ -464,52 +481,9 @@ export async function fetchRoadAtLocation(lat: number, lng: number): Promise<Str
 
     const provinceName = address.province || address.state || address.city || 'Türkiye';
     const districtName = address.town || address.district || address.borough || address.suburb || 'Merkez';
-    const neighborhood = address.neighbourhood || address.quarter || address.village || 'Mahalle';
-    const roadName = address.road || address.pedestrian || address.highway || 'Konumdaki Yol / Cadde';
-
-    // Mock quick segment around point or try Overpass
-    const offset = 0.0015;
-    const coords: [number, number][] = [
-      [lat - offset, lng - offset],
-      [lat, lng],
-      [lat + offset, lng + offset],
-    ];
-
-    const tags: Record<string, string> = {
-      name: roadName,
-      highway: address.highway || (roadName.includes('Bulvar') ? 'primary' : roadName.includes('Cadde') ? 'secondary' : 'residential'),
-    };
-
-    const classification = classifyRoadAuthority(tags, provinceName);
-
-    const segment: StreetSegment = {
-      id: `geo_point_${Math.round(lat * 10000)}_${Math.round(lng * 10000)}`,
-      name: roadName,
-      roadType: classification.roadType,
-      city: provinceName,
-      district: districtName,
-      neighborhood: neighborhood,
-      authorityType: classification.authorityType,
-      authorityCustomName: classification.authorityType === 'BUYUKSEHIR'
-        ? `${provinceName.toUpperCase()} BÜYÜKŞEHİR BELEDİYESİ`
-        : classification.authorityType === 'ILCE'
-          ? `${districtName.toUpperCase()} BELEDİYESİ`
-          : classification.authorityType === 'KGM'
-            ? 'KARAYOLLARI GENEL MÜDÜRLÜĞÜ'
-            : `${provinceName.toUpperCase()} İL ÖZEL İDARESİ`,
-      coordinates: coords,
-      center: [lat, lng],
-      lengthMeters: 350,
-      laneCount: 2,
-      speedLimit: classification.authorityType === 'KGM' ? 110 : 50,
-      status: 'normal',
-      chronicScore: 0,
-      verifiedByCommunity: false,
-      communityVotes: { correct: 0, incorrect: 0 },
-      complaintsCount: 0,
-    };
-
-    overpassCoordinatesCache.set(coordKey, segment);
+    if (geoData.osm_type !== 'way' || !Number.isSafeInteger(geoData.osm_id)) return null;
+    const segment = await fetchRoadByOsmWay(geoData.osm_id, provinceName, districtName);
+    if (segment) overpassCoordinatesCache.set(coordKey, segment);
     return segment;
   } catch (e) {
     console.error('Reverse road lookup error:', e);

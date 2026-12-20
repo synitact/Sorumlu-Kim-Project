@@ -117,8 +117,11 @@ export default function App() {
   };
 
   // Center the map on a real location and snap to the road there
+  const lookup = React.useRef(0);
   const handleFocusLocation = async (place: GeoPlace) => {
     setCurrentTab('harita');
+    const request = ++lookup.current;
+    setSelectedStreet(null);
     setFocusLocation([place.lat, place.lng]);
     setCustomPinPos([place.lat, place.lng]);
     let street: StreetSegment | null = null;
@@ -127,6 +130,7 @@ export default function App() {
       street = await fetchRoadByOsmWay(place.osmId, place.province || 'Türkiye');
     }
     if (!street) street = await fetchRoadAtLocation(place.lat, place.lng);
+    if (request !== lookup.current) return;
     if (street) {
       handleAddStreets([street]);
       setSelectedStreet(street);
