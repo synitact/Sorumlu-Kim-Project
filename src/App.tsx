@@ -63,7 +63,7 @@ export default function App() {
 
   const [complaints, setComplaints, complaintsBlocked] = useRecords('sorumlu_kim_complaints', complaint, INITIAL_COMPLAINTS);
   const [proposals, setProposals, proposalsBlocked] = useRecords('sorumlu_kim_proposals', proposal, INITIAL_PROPOSALS);
-  const streets = React.useMemo(() => withMetrics(roads, complaints), [roads, complaints]);
+  const streets = React.useMemo(() => withMetrics(roads, complaints, proposals), [roads, complaints, proposals]);
   const selectedStreet = streets.find(s => s.id === selection?.id) ?? selection;
   const utilityWorks = React.useMemo<PublicUtilityWork[]>(() => [], []);
   useEffect(() => {

@@ -4,6 +4,29 @@ Sorumlu Kim? projesinde **gün gün** ne yaptığımızın kaydı. En yeni en ü
 
 ---
 
+## 1.0.0
+- Yerel sürüm. Anonim şikâyet ve öneriler, yol geometrisi ve oylar tarayıcıda saklanır.
+- Kurum tahmini ve veri kapsamı açıklamaları güncellendi. Arama sonuçlarında geç yanıtlar elenir.
+- Merkezi iletim varsayılan olarak kapalıdır. Canlı kurum entegrasyonu yoktur.
+
+## 0.9.0
+- Chrome ve geçici PostgreSQL kontrolleri, anonim gönderim ve tekrar testleri.
+
+## 0.8.0
+- Harita önbelleği sınırı, istek zaman aşımı ve PDF kodunun ayrı yüklenmesi.
+
+## 0.7.0
+- Farklı kurumlara tek dilekçe ve boş metin kontrolleri, pano ve PDF hata bildirimi.
+
+## 0.6.0
+- Anonim giriş varsayılanı, yerel tekrar ve oy değiştirme kontrolleri.
+
+## 0.5.0
+- Açık onaylı isteğe bağlı proje gelen kutusu, alındı numarası ve PostgreSQL şeması.
+
+## 0.4.0
+- Yol uzunlukları koordinatlardan hesaplanır. Ters aramada yapay yol çizilmez.
+
 ## 0.3.0
 - Yeni şikâyetler yol geometrisini de saklar. Örnek yollar ve varsayılan dilekçe yolu kaldırıldı.
 - İstatistiklerde şehir ve kurum filtreleri uygulanır. Sabit çözüm süreleri kaldırıldı.

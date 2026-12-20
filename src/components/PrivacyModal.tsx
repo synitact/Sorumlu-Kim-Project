@@ -40,8 +40,8 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
               <Lock className="w-4 h-4" /> Kısaca: Sizi takip etmiyoruz
             </div>
             <ul className="space-y-1 text-[#065f46]">
-              <li className="flex gap-1.5"><Check className="w-3.5 h-3.5 mt-0.5 shrink-0" /> Sunucumuz veya veritabanımız <strong>yok</strong> — hiçbir bilginiz bize gelmez.</li>
-              <li className="flex gap-1.5"><Check className="w-3.5 h-3.5 mt-0.5 shrink-0" /> Üyelik/hesap <strong>yok</strong>; kimliğinizi istemiyoruz.</li>
+              <li className="flex gap-1.5"><Check className="w-3.5 h-3.5 mt-0.5 shrink-0" /> Bildirimler cihazda saklanır. Proje ekibine iletim için ayrıca onayınız gerekir.</li>
+              <li className="flex gap-1.5"><Check className="w-3.5 h-3.5 mt-0.5 shrink-0" /> Üyelik/hesap <strong>yok</strong>; anonim bildirim için kimlik gerekmez.</li>
               <li className="flex gap-1.5"><Check className="w-3.5 h-3.5 mt-0.5 shrink-0" /> Dilekçe bilgileriniz (ad, T.C., telefon) <strong>yalnızca sizin tarayıcınızda</strong> işlenir, PDF cihazınızda üretilir; hiçbir yere gönderilmez.</li>
               <li className="flex gap-1.5"><Check className="w-3.5 h-3.5 mt-0.5 shrink-0" /> Reklam takip çerezi ve analitik <strong>kullanmıyoruz</strong>.</li>
             </ul>

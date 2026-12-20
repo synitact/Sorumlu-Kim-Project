@@ -1,6 +1,6 @@
-import type { Complaint, StreetSegment } from './types';
+import type { AuthorityCorrectionProposal, Complaint, StreetSegment } from './types';
 
-export function withMetrics(roads:StreetSegment[], complaints:Complaint[]) {
+export function withMetrics(roads:StreetSegment[], complaints:Complaint[], proposals:AuthorityCorrectionProposal[] = []) {
   const counts = new Map<string,{total:number,open:number}>();
   for (const c of complaints) {
     const n = counts.get(c.streetId) ?? {total:0,open:0};
@@ -9,7 +9,7 @@ export function withMetrics(roads:StreetSegment[], complaints:Complaint[]) {
     counts.set(c.streetId,n);
   }
   const indexed = new Map(roads.map(r => [r.id,r]));
-  for (const {streetId, roadSnapshot: r} of complaints) {
+  for (const {streetId, roadSnapshot: r} of [...complaints,...proposals]) {
     if (r && r.id === streetId && !indexed.has(streetId)) indexed.set(streetId,r);
   }
   return Array.from(indexed.values()).map(road => {

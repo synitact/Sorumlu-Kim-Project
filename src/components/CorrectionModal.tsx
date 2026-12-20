@@ -58,6 +58,7 @@ export const CorrectionModal: React.FC<CorrectionModalProps> = ({
       id: crypto.randomUUID(),
       ticket: crypto.randomUUID(),
       streetId: street.id,
+      roadSnapshot: street,
       streetName: street.name,
       currentAuthority: street.authorityType,
       proposedAuthority: proposedAuth,

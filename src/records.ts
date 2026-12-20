@@ -8,11 +8,12 @@ function point(p:unknown) {
   return Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)
     && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180;
 }
-function snapshot(c: Complaint) {
+function snapshot(c: Complaint | AuthorityCorrectionProposal) {
   const r = c.roadSnapshot;
   if (r === undefined) return true;
-  return !!r && r.id === c.streetId && r.name === c.streetName && r.city === c.city
-    && r.district === c.district && r.authorityType === c.authorityType
+  return !!r && r.id === c.streetId && r.name === c.streetName && typeof r.city === 'string'
+    && typeof r.district === 'string' && ('currentAuthority' in c ? r.authorityType === c.currentAuthority
+      : r.city === c.city && r.district === c.district && r.authorityType === c.authorityType)
     && typeof r.neighborhood === 'string' && filled(r.roadType)
     && Number.isFinite(r.lengthMeters) && r.lengthMeters >= 0
     && point(r.center) && Array.isArray(r.coordinates)
@@ -32,7 +33,7 @@ export function proposal(p: AuthorityCorrectionProposal) {
   return !!p && filled(p.id,p.streetId,p.streetName,p.reason,p.submittedBy,p.submittedAt)
     && (p.myVote === undefined || typeof p.myVote === 'boolean')
     && (p.officialDocUrl === undefined || typeof p.officialDocUrl === 'string')
-    && authority(p.currentAuthority) && authority(p.proposedAuthority)
+    && snapshot(p) && authority(p.currentAuthority) && authority(p.proposedAuthority)
     && count(p.votesFor) && count(p.votesAgainst)
     && ['inceleniyor','onaylandi','reddedildi'].includes(p.status);
 }

@@ -36,6 +36,7 @@ try {
   const read=kind=>page.evaluate(k=>JSON.parse(localStorage.getItem('sorumlu_kim_'+k)||'[]'),kind);
   assert.equal((await read('proposals'))[0].submittedBy,'Anonim');
   await page.reload();
+  assert.equal((await read('proposals'))[0].roadSnapshot.id,'osm_way_123');
   await page.getByPlaceholder('Cadde, sokak, mahalle veya ilçe ara...').fill('Test Cad');
   await click('YOL');
   await page.getByText(/Sorumlu Kurum Yanlış/).filter({visible:true}).first().waitFor();

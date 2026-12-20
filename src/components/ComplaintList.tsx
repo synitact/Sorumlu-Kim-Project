@@ -124,7 +124,7 @@ export const ComplaintList: React.FC<ComplaintListProps> = ({
         </div>
 
         <button
-          onClick={() => setShowAddModal(true)}
+          onClick={() => {setAnonymous(true); setFormAuthor(''); setShowAddModal(true);}}
           className="bg-[#121212] hover:bg-neutral-800 text-white font-bold py-2 px-4 text-xs flex items-center justify-center gap-2 shadow-xs transition self-start md:self-auto uppercase tracking-tight"
         >
           <Plus className="w-4 h-4 text-white" />

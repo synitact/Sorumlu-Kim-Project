@@ -139,7 +139,7 @@ export const UtilityWorksView: React.FC<UtilityWorksViewProps> = ({
         <div className="bg-white rounded-xl border border-neutral-300 p-3">
           <div className="text-[10px] text-neutral-500 uppercase font-bold">KAYITLI KAMU ÇALIŞMASI</div>
           <div className="text-xl font-black text-[#121212] mt-0.5">{metrics.total}</div>
-          <div className="text-[10px] text-neutral-500 mt-1">AYKOME Onaylı Ruhsatlı Alan</div>
+          <div className="text-[10px] text-neutral-500 mt-1">Yüklenen kayıtlar</div>
         </div>
 
         <div className="bg-white rounded-xl border border-neutral-300 p-3">

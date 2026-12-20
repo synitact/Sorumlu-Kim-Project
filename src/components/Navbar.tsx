@@ -129,13 +129,15 @@ export const Navbar: React.FC<NavbarProps> = ({
       setGeoSearching(false);
       return;
     }
+    let current = true;
     setGeoSearching(true);
     geoDebounceRef.current = setTimeout(async () => {
       const places = await geocodeSearch(searchQuery);
+      if (!current) return;
       setGeoResults(places);
       setGeoSearching(false);
     }, 450);
-    return () => geoDebounceRef.current && clearTimeout(geoDebounceRef.current);
+    return () => { current = false; clearTimeout(geoDebounceRef.current); };
   }, [searchQuery]);
 
   const handlePickPlace = (place: GeoPlace) => {

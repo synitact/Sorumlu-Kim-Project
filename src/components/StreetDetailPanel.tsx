@@ -134,7 +134,7 @@ export const StreetDetailPanel: React.FC<StreetDetailPanelProps> = ({
                 DEVAM EDEN KAMU ALTYAPI ÇALIŞMASI ({streetUtilityWorks.length})
               </span>
               <span className="bg-red-50 text-red-700 border border-red-200 px-1.5 py-0.2 text-[9px] font-mono font-bold">
-                AYKOME SCADA CANLI
+                Çalışma bilgisi
               </span>
             </div>
 
@@ -317,19 +317,11 @@ export const StreetDetailPanel: React.FC<StreetDetailPanelProps> = ({
             className="w-full bg-white hover:bg-neutral-50 text-neutral-600 hover:text-black py-1.5 px-2 border border-dashed border-neutral-400 text-[11px] font-mono flex items-center justify-center gap-1.5 transition"
           >
             <HelpCircle className="w-3.5 h-3.5 text-neutral-500" />
-            <span>Sorumlu Kurum Yanlış mı? (Topluluk Teyidi)</span>
+            <span>Sorumlu Kurum Yanlış mı? (Öneri kaydet)</span>
           </button>
         </div>
 
-        {/* Community Verification Status */}
-        <div className="bg-[#F8F9FA] p-2 rounded-xl border border-neutral-300 text-[11px] flex items-center justify-between font-mono">
-          <span className="text-neutral-500">Topluluk Teyidi:</span>
-          <div className="flex items-center gap-2">
-            <span className="text-[#047857] font-bold">✓ {street.communityVotes.correct} Doğru</span>
-            <span className="text-neutral-300">|</span>
-            <span className="text-red-600 font-bold">✗ {street.communityVotes.incorrect} Yanlış</span>
-          </div>
-        </div>
+        <p className="text-xs">Kurum bilgisi tahminidir. Öneriler ve oylar bu cihazda tutulur.</p>
 
         {/* Recent Complaints for this street */}
         <div className="pt-1">
