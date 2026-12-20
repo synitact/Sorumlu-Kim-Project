@@ -1,3 +1,4 @@
+import {SendEntry} from './SendEntry';
 import React, { useState } from 'react';
 import { 
   MessageSquare, 
@@ -78,6 +79,7 @@ export const ComplaintList: React.FC<ComplaintListProps> = ({
 
     const newComp: Complaint = {
       id: `comp-${Date.now()}`,
+      ticket: crypto.randomUUID(),
       streetId: matchedStreet.id,
       roadSnapshot: matchedStreet,
       streetName: matchedStreet.name,
@@ -113,7 +115,7 @@ export const ComplaintList: React.FC<ComplaintListProps> = ({
             <span>Şikayet, Bildirim ve Yurttaş Yorumları</span>
           </h1>
           <p className="text-xs text-neutral-600 mt-0.5">
-            Kayıtlar yalnızca bu tarayıcıda saklanır ve kurumlara gönderilmez. Yeni kayıt için önce haritada bir yol seçin.
+            Kayıtlar önce bu tarayıcıda saklanır. Proje ekibine gönderim isteğe bağlıdır. Kurumlara iletilmez. Yeni kayıt için önce haritada bir yol seçin.
           </p>
         </div>
 
@@ -314,6 +316,7 @@ export const ComplaintList: React.FC<ComplaintListProps> = ({
                   </div>
                 )}
 
+                <SendEntry row={comp} />
                 {/* Footer Meta and Upvote/Downvote Buttons */}
                 <div className="pt-2 border-t border-neutral-200 flex items-center justify-between text-xs">
                   <div className="text-[11px] text-neutral-500 font-mono">

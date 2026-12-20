@@ -1,3 +1,4 @@
+import {SendEntry} from './SendEntry';
 import React, { useState } from 'react';
 import { 
   HelpCircle, 
@@ -48,6 +49,7 @@ export const CorrectionModal: React.FC<CorrectionModalProps> = ({
 
     const newProp: AuthorityCorrectionProposal = {
       id: `prop-${Date.now()}`,
+      ticket: crypto.randomUUID(),
       streetId: street.id,
       streetName: street.name,
       currentAuthority: street.authorityType,
@@ -196,6 +198,7 @@ export const CorrectionModal: React.FC<CorrectionModalProps> = ({
 
                 <p className="text-neutral-700 text-[11px] leading-relaxed">{prop.reason}</p>
 
+                <SendEntry row={prop} />
                 {prop.officialDocUrl && (
                   <a
                     href={prop.officialDocUrl}

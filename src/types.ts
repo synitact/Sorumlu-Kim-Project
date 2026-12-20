@@ -128,6 +128,7 @@ export interface StreetSegment {
 }
 
 export interface Complaint {
+  ticket?: string;
   roadSnapshot?: StreetSegment;
   id: string;
   streetId: string;
@@ -155,6 +156,7 @@ export interface Complaint {
 }
 
 export interface AuthorityCorrectionProposal {
+  ticket?: string;
   id: string;
   streetId: string;
   streetName: string;

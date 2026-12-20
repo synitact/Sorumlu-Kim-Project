@@ -53,11 +53,11 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
           </Section>
 
           <Section title="2. Hangi verileri işliyoruz?">
-            Uygulamanın <strong>sunucusu yoktur</strong>; tamamen tarayıcınızda çalışır. Kişisel verilerinizi toplayan, saklayan veya bize aktaran bir arka uç bulunmaz. Dilekçe oluştururken girdiğiniz ad, T.C. kimlik no, telefon ve adres bilgileri yalnızca o anda, cihazınızda PDF üretmek için kullanılır ve tarafımıza iletilmez.
+            Şikâyet ve öneriler cihazda saklanır. Merkezi bağlantı etkinse ayrı onayınızla yol numarası, başlık veya yol adı, kategori veya önerilen kurum ve metin Supabase üzerinde proje ekibine iletilir. Ad alanı paylaşılmaz. Serbest metne kişisel bilgi yazmayın. Hizmet sağlayıcı bağlantı bilgilerini işleyebilir. Dilekçe oluştururken girdiğiniz ad, T.C. kimlik no, telefon ve adres bilgileri yalnızca o anda, cihazınızda PDF üretmek için kullanılır ve tarafımıza iletilmez.
           </Section>
 
           <Section title="3. Tarayıcınızda saklananlar (localStorage)">
-            Deneyiminizi hatırlamak için bazı tercihler <strong>yalnızca kendi cihazınızda</strong> saklanır: tema (gece/gündüz), karşılama ekranını gördüğünüz bilgisi ve uygulama içinde yazdığınız şikayet/öneri taslakları. Bunlar bize gönderilmez; tarayıcı ayarlarınızdan istediğiniz an silebilirsiniz.
+            Deneyiminizi hatırlamak için bazı tercihler <strong>yalnızca kendi cihazınızda</strong> saklanır: tema (gece/gündüz), karşılama ekranını gördüğünüz bilgisi ve uygulama içinde yazdığınız şikayet/öneri taslakları. Yerel kopyaları tarayıcı ayarlarınızdan istediğiniz an silebilirsiniz.
           </Section>
 
           <Section title="4. Harita ve arama için üçüncü taraflar">
@@ -78,7 +78,7 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
           </Section>
 
           <Section title="7. KVKK kapsamındaki haklarınız">
-            6698 sayılı KVKK m.11 uyarınca kişisel verilerinize dair haklarınız saklıdır. Bize aktarılan bir veriniz olmadığından silme/düzeltme talepleriniz cihazınızdaki verilerle sınırlıdır; bunları tarayıcınızdan doğrudan yönetebilirsiniz.
+            6698 sayılı KVKK m.11 uyarınca kişisel verilerinize dair haklarınız saklıdır. Cihazdaki kopyayı silmek merkezi kaydı silmez. Gönderilen kayıtlar için alındı numaranızı saklayın.
           </Section>
 
           <p className="text-[10px] text-neutral-400 pt-1 border-t border-neutral-100">
