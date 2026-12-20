@@ -1,4 +1,4 @@
-import { jsPDF } from 'jspdf';
+
 import { AUTHORITIES_META } from '../data/mockData';
 import { PetitionFormData, StreetSegment } from '../types';
 
@@ -58,7 +58,8 @@ E-Posta    : ${data.applicantEmail || 'ornek@eposta.com'}
 `;
 }
 
-export function downloadPetitionPDF(data: PetitionFormData) {
+export async function downloadPetitionPDF(data: PetitionFormData) {
+  const {jsPDF} = await import('jspdf');
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',

@@ -257,7 +257,7 @@ export async function fetchLiveRoadsFromOverpass(
 
   try {
     const endpoint = getNextOverpassEndpoint();
-    const response = await fetch(endpoint, {
+    const response = await fetch(endpoint, { signal: AbortSignal.timeout(15000),
       method: 'POST',
       body: `data=${encodeURIComponent(query)}`,
       headers: {
@@ -329,6 +329,7 @@ export async function fetchLiveRoadsFromOverpass(
       }
     });
 
+    if (overpassBoundingBoxCache.size >= 40) overpassBoundingBoxCache.delete(overpassBoundingBoxCache.keys().next().value!);
     overpassBoundingBoxCache.set(cacheKey, parsedStreets);
     return parsedStreets;
   } catch (err) {
@@ -356,7 +357,7 @@ export async function geocodeSearch(query: string): Promise<GeoPlace[]> {
   if (q.length < 3) return [];
   try {
     const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=tr&addressdetails=1&limit=10&accept-language=tr&q=${encodeURIComponent(q)}`;
-    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    const res = await fetch(url, { signal: AbortSignal.timeout(15000), headers: { Accept: 'application/json' } });
     if (!res.ok) return [];
     const data = await res.json();
     if (!Array.isArray(data)) return [];
@@ -410,7 +411,7 @@ export async function fetchRoadByOsmWay(
 ): Promise<StreetSegment | null> {
   try {
     const query = `[out:json][timeout:12];way(${osmId});out tags geom;`;
-    const res = await fetch(getNextOverpassEndpoint(), {
+    const res = await fetch(getNextOverpassEndpoint(), { signal: AbortSignal.timeout(15000),
       method: 'POST',
       body: `data=${encodeURIComponent(query)}`,
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -471,7 +472,7 @@ export async function fetchRoadAtLocation(lat: number, lng: number): Promise<Str
   try {
     // 1. Fast reverse-geocode via Nominatim
     const nomUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`;
-    const res = await fetch(nomUrl, {
+    const res = await fetch(nomUrl, { signal: AbortSignal.timeout(15000),
       headers: { Accept: 'application/json' },
     });
 
@@ -483,6 +484,7 @@ export async function fetchRoadAtLocation(lat: number, lng: number): Promise<Str
     const districtName = address.town || address.district || address.borough || address.suburb || 'Merkez';
     if (geoData.osm_type !== 'way' || !Number.isSafeInteger(geoData.osm_id)) return null;
     const segment = await fetchRoadByOsmWay(geoData.osm_id, provinceName, districtName);
+    if (overpassCoordinatesCache.size >= 100) overpassCoordinatesCache.delete(overpassCoordinatesCache.keys().next().value!);
     if (segment) overpassCoordinatesCache.set(coordKey, segment);
     return segment;
   } catch (e) {

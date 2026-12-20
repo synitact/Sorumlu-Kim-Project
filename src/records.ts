@@ -30,6 +30,8 @@ export function complaint(c: Complaint) {
 }
 export function proposal(p: AuthorityCorrectionProposal) {
   return !!p && filled(p.id,p.streetId,p.streetName,p.reason,p.submittedBy,p.submittedAt)
+    && (p.myVote === undefined || typeof p.myVote === 'boolean')
+    && (p.officialDocUrl === undefined || typeof p.officialDocUrl === 'string')
     && authority(p.currentAuthority) && authority(p.proposedAuthority)
     && count(p.votesFor) && count(p.votesAgainst)
     && ['inceleniyor','onaylandi','reddedildi'].includes(p.status);
