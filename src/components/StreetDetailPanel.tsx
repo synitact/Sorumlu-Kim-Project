@@ -58,7 +58,7 @@ export const StreetDetailPanel: React.FC<StreetDetailPanelProps> = ({
   const [shared, setShared] = useState(false);
   const handleShare = async () => {
     const authority = street.authorityCustomName || meta.fullNamePrefix;
-    const text = `${street.name} (${street.district}, ${street.city}) yolunun bakım/onarım sorumlusu:\n${authority}\n\nSorumlu Kim? ile öğren: ${window.location.href}`;
+    const text = `${street.name} (${street.district}, ${street.city}) yolunun tahmini bakım/onarım sorumlusu:\n${authority}\n\nSorumlu Kim? ile öğren: ${window.location.href}`;
     try {
       if (navigator.share) {
         await navigator.share({ title: 'Sorumlu Kim?', text });

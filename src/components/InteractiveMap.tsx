@@ -195,9 +195,9 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
       if (fetched.length > 0 && onAddStreets) {
         onAddStreets(fetched);
-        setLiveScanMessage(`✓ Bu alanda ${fetched.length} adet yeni yol canlı olarak boyandı ve idareleri sınıflandırıldı.`);
+        setLiveScanMessage(`✓ Bu alanda ${fetched.length} yol kesimi bulundu. Kurumlar tahminidir.`);
       } else {
-        setLiveScanMessage(`✓ Mevcut bölgedeki yollar güncel ve boyalı.`);
+        setLiveScanMessage(`Bu taramada yol bulunamadı.`);
       }
     } catch (e) {
       console.warn('Scan error:', e);

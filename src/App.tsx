@@ -154,14 +154,16 @@ export default function App() {
   // Dynamically add newly discovered / scanned roads from Overpass to the global list
   const handleAddStreets = (newStreets: StreetSegment[]) => {
     setStreets((prev) => {
-      const existingIds = new Set(prev.map((s) => s.id));
-      const toAdd = newStreets.filter(s => {
-        if (existingIds.has(s.id)) return false;
-        existingIds.add(s.id);
-        return true;
-      });
-      if (toAdd.length === 0) return prev;
-      return [...prev, ...toAdd];
+      const byId = new Map(prev.map(s=>[s.id,s]));
+      let changed = false;
+      for (const road of newStreets) {
+        const old = byId.get(road.id);
+        if (!old || (old.district === 'İlçe belirsiz' && road.district !== 'İlçe belirsiz')) {
+          byId.set(road.id,road);
+          changed = true;
+        }
+      }
+      return changed ? [...byId.values()] : prev;
     });
   };
 

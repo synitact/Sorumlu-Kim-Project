@@ -255,16 +255,10 @@ export const StatisticsDashboard: React.FC<StatisticsDashboardProps> = ({
           <div className="bg-[#F8F9FA] rounded-xl border border-neutral-300 p-4 shadow-xs space-y-2 text-neutral-700 text-[11px] leading-relaxed">
             <div className="font-bold text-[#121212] flex items-center gap-1.5 text-xs font-mono">
               <ShieldCheck className="w-4 h-4 text-[#1D4ED8]" />
-              <span>YOL REJİMİ YASAL ÇERÇEVESİ</span>
+              <span>KURUM BİLGİSİNİ DOĞRULAMA</span>
             </div>
             <p>
-              • <strong>5216 Sayılı Kanun (Md. 7/g):</strong> Meydan, bulvar, cadde ve ana yolları yapmak, yaptırmak, bakım ve onarımını sağlamak Büyükşehir Belediyelerinin yetkisindedir.
-            </p>
-            <p>
-              • <strong>5393 Sayılı Kanun (Md. 14):</strong> Mahalle içi sokaklar, merdivenli yollar ve tali yaya bağlantıları İlçe Belediyeleri görevindedir.
-            </p>
-            <p>
-              • <strong>6001 Sayılı Kanun:</strong> Otoyol (O-1, O-2, O-20 vb.) ve Devlet Karayolları (D-100 vb.) Karayolları Genel Müdürlüğü (KGM) mülkiyetindedir.
+              Haritadaki yol sınıfı ve yol adı kesin görev bilgisi vermez. Belediyenin güncel ana arter listesinden veya ilgili birimden teyit alın. Otoyollarda kesime göre işletmeci değişebilir.
             </p>
           </div>
         </div>

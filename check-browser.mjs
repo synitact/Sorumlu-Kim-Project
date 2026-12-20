@@ -14,7 +14,11 @@ let browser;
 try {
   browser=await chromium.launch({channel:'chrome',headless:true});
   const page=await browser.newPage({viewport:{width:1450,height:960}});
-  const errors=[];
+  const errors=[], notices=[];
+  page.on('dialog',d=>notices.push(d.message()));
+  await page.addInitScript(()=>Object.defineProperty(navigator,'geolocation',{value:{
+    getCurrentPosition:(_success,denied)=>denied({code:1})
+  }}));
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
   page.on('dialog',async d=>{console.log(d.message());await d.accept()});
   page.setDefaultTimeout(6500);
@@ -28,6 +32,8 @@ try {
   await page.addInitScript(()=>localStorage.setItem('sorumlu_kim_onboarded','1'));
   await page.goto(url);
   const click=text=>page.getByText(text,{exact:true}).filter({visible:true}).first().click();
+  await click('Konumumu Bul (GPS)');
+  assert.ok(notices.some(t=>t.includes('Konum alınamadı')));
   await page.getByPlaceholder('Cadde, sokak, mahalle veya ilçe ara...').fill('Test Cad');
   await click('YOL');
   await page.getByText(/Sorumlu Kurum Yanlış/).filter({visible:true}).first().click();
@@ -49,7 +55,15 @@ try {
   await anon.check();
   await page.getByPlaceholder(/Örn: Sağ/).fill('Test bildirim');
   await page.getByPlaceholder(/Sorunun tam/).fill('Deneme metni');
+  await page.context().setOffline(true);
   await click('Cihaza kaydet');
+  assert.equal((await read('complaints')).length,1);
+  await page.context().setOffline(false);
+  await click('Yeni Şikayet / Bildirim Ekle');
+  await page.getByPlaceholder(/Örn: Sağ/).fill('Test bildirim');
+  await page.getByPlaceholder(/Sorunun tam/).fill('Deneme metni');
+  await click('Cihaza kaydet');
+  assert.ok(notices.some(t=>t.includes('zaten kayıtlı')));
   await page.reload();
   await click('Şikayetler');
   await page.getByText('Test bildirim',{exact:true}).first().waitFor();
@@ -58,6 +72,26 @@ try {
   assert.equal(rows[0].author,'Anonim');
   assert.ok(!JSON.stringify(rows).includes('Silinecek Ad'));
   assert.equal(rows[0].streetId,'osm_way_123');
+  assert.equal(rows[0].district,'Kadıköy');
+  await page.setViewportSize({width:390,height:844});
+  await page.getByText('Test bildirim',{exact:true}).first().waitFor();
+  await click('Yeni Şikayet / Bildirim Ekle');
+  assert.ok(await anon.isChecked());
+  await page.setViewportSize({width:1450,height:960});
+  await page.reload();
+  await page.getByPlaceholder('Cadde, sokak, mahalle veya ilçe ara...').fill('Test Cad');
+  await click('YOL');
+  await page.getByText(/Sorumlu Kurum Yanlış/).filter({visible:true}).first().waitFor();
+  await click('Dilekçe');
+  await page.getByPlaceholder('Örn: Ayşe Yıldız').fill('Test Kullanıcı');
+  await page.getByPlaceholder('11 haneli').fill('00000000000');
+  await click('Devam Et');
+  await click('Önizle');
+  const download=page.waitForEvent('download');
+  await click('PDF İndir (A4)');
+  const pdf=readFileSync(await (await download).path());
+  assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
+  console.log('GPS, offline, duplicate, mobile layout, district and PDF OK');
   assert.deepEqual(errors,[]);
   console.log('Chrome OK: anonymous correction and complaint, name removal, persistence');
 } finally {await browser?.close();server.close()}
