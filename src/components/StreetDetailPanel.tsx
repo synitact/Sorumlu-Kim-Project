@@ -321,7 +321,7 @@ export const StreetDetailPanel: React.FC<StreetDetailPanelProps> = ({
           </button>
         </div>
 
-        <p className="text-xs">Kurum bilgisi tahminidir. Öneriler ve oylar bu cihazda tutulur.</p>
+        <p className="text-xs">Kurum ve konum tahminidir. Otoyollarda ilgili kesimin işletmesini ayrıca kontrol edin. Öneriler ve oylar bu cihazda tutulur.</p>
 
         {/* Recent Complaints for this street */}
         <div className="pt-1">

@@ -139,6 +139,8 @@ export const PetitionGenerator: React.FC<PetitionGeneratorProps> = ({
   // Validation & step config
   const tcknDigits = formData.applicantTckn.replace(/\D/g, '');
   const step1Valid = formData.applicantName.trim().length > 1 && tcknDigits.length === 11;
+  const uncertain = selectedStreets.some(s => s.authorityType === 'ILCE' &&
+    (!s.district || ['İlçe belirsiz','Merkez / Çevre'].includes(s.district)));
   const mixed = selectedStreets.some(s => s.authorityType !== primaryStreet?.authorityType ||
     s.city !== primaryStreet.city || (s.authorityType === 'ILCE' && s.district !== primaryStreet.district));
   const step2Valid = [formData.incidentDetails,formData.subjectTitle,formData.demandRequest].every(t=>!!t?.trim());
@@ -245,6 +247,7 @@ export const PetitionGenerator: React.FC<PetitionGeneratorProps> = ({
         )}
 
         {/* STEP 2 — Complaint */}
+        {uncertain && <p role="alert">İlçe belirlenemedi. Dilekçe için adres aramasından ilçesi bilinen bir yol seçin.</p>}
         {mixed && <p role="alert">Farklı kurumlar için ayrı dilekçeler hazırlayın.</p>}
         {step === 2 && !step2Valid && <p>Konu, açıklama ve talep boş bırakılamaz.</p>}
         {step === 2 && (
@@ -379,7 +382,7 @@ export const PetitionGenerator: React.FC<PetitionGeneratorProps> = ({
 
         {step < 3 && (
           <button
-            disabled={mixed || (step === 1 && !step1Valid) || (step === 2 && !step2Valid)}
+            disabled={uncertain || mixed || (step === 1 && !step1Valid) || (step === 2 && !step2Valid)}
             onClick={() => setStep((step + 1) as 1 | 2 | 3)}
             className="bg-[#121212] hover:bg-neutral-800 text-white font-bold py-2 px-5 rounded-xl flex items-center gap-1.5 text-xs transition disabled:opacity-40 disabled:cursor-not-allowed">
             {step === 1 ? 'Devam Et' : 'Önizle'} <ArrowRight className="w-4 h-4" />

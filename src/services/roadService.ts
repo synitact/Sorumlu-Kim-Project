@@ -107,6 +107,17 @@ export const METROPOLITAN_PROVINCES = new Set(
 );
 
 // Classify road authority according to Turkish Laws (5216, 5393, 6001, 5302)
+export function provinceKey(name:string) {
+  return name.trim().toLocaleLowerCase('tr').replaceAll('â','a').replace(/ ili$/, '');
+}
+
+export function municipalName(city:string,district?:string) {
+  const metro = TURKEY_PROVINCES.some(p => p.isMetropolitan && provinceKey(p.name) === provinceKey(city));
+  if (!district || district === 'İlçe belirsiz') return 'BELEDİYE TEYİDİ GEREKİYOR';
+  const local = !metro && /(^| )merkez$/i.test(district) ? city : district;
+  return local.toLocaleUpperCase('tr') + ' BELEDİYESİ';
+}
+
 export function classifyRoadAuthority(
   tags: Record<string, string>,
   provinceName: string
@@ -115,33 +126,16 @@ export function classifyRoadAuthority(
   const ref = tags.ref || '';
   const name = tags.name || tags['name:tr'] || '';
   const operator = tags.operator || '';
-  const isMetro = METROPOLITAN_PROVINCES.has(provinceName);
+  const isMetro = TURKEY_PROVINCES.some(p=>p.isMetropolitan && provinceKey(p.name) === provinceKey(provinceName));
 
   // 1. KGM (Karayolları Genel Müdürlüğü) Detection:
   // Motorways, Trunks, State highways (D-xxx, O-xx, E-xx), Bridges, KGM operators
   const isMotorway = highway.includes('motorway') || ref.startsWith('O-') || ref.startsWith('O.');
-  const isStateHighway = 
-    highway.includes('trunk') || 
-    ref.startsWith('D-') || 
-    ref.startsWith('D.') || 
-    ref.startsWith('D0') || 
-    ref.startsWith('D1') || 
-    ref.startsWith('D2') || 
-    ref.startsWith('D3') || 
-    ref.startsWith('D4') || 
-    ref.startsWith('D5') || 
-    ref.startsWith('D6') || 
-    ref.startsWith('D7') || 
-    ref.startsWith('D8') || 
-    ref.startsWith('D9') || 
-    ref.startsWith('E-') ||
-    ref.startsWith('E8') ||
-    ref.startsWith('E9');
-
+  const isStateHighway = /(?:^|[;,]\s*)D[-. ]?\d{3}(?:$|[;, ])/i.test(ref);
   const isKGMKeyword = 
     operator.toLowerCase().includes('karayolları') ||
     operator.toLowerCase().includes('kgm') ||
-    name.toLowerCase().includes('çevre yolu') ||
+
     name.toLowerCase().includes('otoyol') ||
     name.toLowerCase().includes('otoyolu') ||
     name.toLowerCase().includes('devlet yolu') ||
@@ -155,7 +149,7 @@ export function classifyRoadAuthority(
     return {
       authorityType: 'KGM',
       roadType: isMotorway ? 'otoyol' : 'devlet_yolu',
-      reason: '6001 Sayılı Karayolları Genel Müdürlüğü Kanunu gereğince Devlet / Otoyol Ağı kapsamındadır.',
+      reason: 'KGM ağı olası. Özellikle otoyollarda işletmeyi ve kesimi teyit edin.',
     };
   }
 
@@ -171,8 +165,8 @@ export function classifyRoadAuthority(
     const nameHasBoulevard = 
       name.toLowerCase().includes('bulvarı') || 
       name.toLowerCase().includes('bulv') || 
-      name.toLowerCase().includes('caddesi') || 
-      name.toLowerCase().includes('cad.') ||
+ 
+
       name.toLowerCase().includes('meydanı') ||
       name.toLowerCase().includes('sahil yolu') ||
       name.toLowerCase().includes('kordon');
@@ -183,30 +177,30 @@ export function classifyRoadAuthority(
       return {
         authorityType: 'BUYUKSEHIR',
         roadType: name.toLowerCase().includes('bulvar') ? 'bulvar' : 'cadde',
-        reason: '5216 Sayılı Büyükşehir Belediyesi Kanunu Madde 7/g gereğince Ana Arter / Bulvar statüsündedir.',
+        reason: 'Ana arter tahmini. Belediye görev listesinde kontrol edin.',
       };
     } else {
       return {
         authorityType: 'ILCE',
         roadType: 'sokak',
-        reason: '5393 Sayılı Belediye Kanunu Madde 14 uyarınca İlçe Belediyesi sorumluluğundaki ara sokak/tali yoldur.',
+        reason: 'Yerel belediye tahmini. İlçe ve sorumluluk sınırı teyit edilmeli.',
       };
     }
   } else {
     // 51 Diğer İl (Büyükşehir Olmayan İller: Bolu, Çanakkale, Rize, Kütahya, Sivas, vb.)
-    const isRuralTrack = highway === 'track' || highway === 'path' || highway === 'unclassified';
+    const isRuralTrack = highway === 'track' || highway === 'path' || (highway === 'unclassified' && /köy yolu/iu.test(name));
     
     if (isRuralTrack || tags['rural'] === 'yes') {
       return {
         authorityType: 'IL_OZEL',
         roadType: 'koy_yolu',
-        reason: '5302 Sayılı İl Özel İdaresi Kanunu uyarınca belediye mücavir alan dışı köy/kırsal bağlantı yoludur.',
+        reason: 'Kırsal yol tahmini. Belediye sınırı ve özel idare kaydı teyit edilmeli.',
       };
     } else {
       return {
         authorityType: 'ILCE',
         roadType: name.toLowerCase().includes('cadde') ? 'cadde' : 'sokak',
-        reason: '5393 Sayılı Belediye Kanunu uyarınca İl / İlçe Belediye Başkanlığı sorumluluk alanındadır.',
+        reason: 'Yerel belediye tahmini. İlçe ve sorumluluk sınırı teyit edilmeli.',
       };
     }
   }
@@ -296,12 +290,12 @@ export async function fetchLiveRoadsFromOverpass(
           neighborhood: tags['addr:suburb'] || tags['addr:neighbourhood'] || 'Mahallesi',
           authorityType: classification.authorityType,
           authorityCustomName: classification.authorityType === 'BUYUKSEHIR'
-            ? `${provinceName.toUpperCase()} BÜYÜKŞEHİR BELEDİYESİ`
+            ? `${provinceName.toLocaleUpperCase('tr')} BÜYÜKŞEHİR BELEDİYESİ`
             : classification.authorityType === 'ILCE'
-              ? `${(districtName || provinceName).toUpperCase()} BELEDİYESİ`
+              ? municipalName(provinceName,districtName || tags['addr:district'] || tags['is_in:district'])
               : classification.authorityType === 'KGM'
                 ? 'T.C. KARAYOLLARI GENEL MÜDÜRLÜĞÜ (KGM)'
-                : `${provinceName.toUpperCase()} İL ÖZEL İDARESİ`,
+                : `${provinceName.toLocaleUpperCase('tr')} İL ÖZEL İDARESİ`,
           coordinates: coords,
           center: [centerLat, centerLng],
           lengthMeters: pathMeters(coords),
@@ -424,12 +418,12 @@ export async function fetchRoadByOsmWay(
       authorityType: classification.authorityType,
       authorityCustomName:
         classification.authorityType === 'BUYUKSEHIR'
-          ? `${provinceName.toUpperCase()} BÜYÜKŞEHİR BELEDİYESİ`
+          ? `${provinceName.toLocaleUpperCase('tr')} BÜYÜKŞEHİR BELEDİYESİ`
           : classification.authorityType === 'ILCE'
-            ? `${district.toUpperCase()} BELEDİYESİ`
+            ? municipalName(provinceName,district)
             : classification.authorityType === 'KGM'
               ? 'T.C. KARAYOLLARI GENEL MÜDÜRLÜĞÜ (KGM)'
-              : `${provinceName.toUpperCase()} İL ÖZEL İDARESİ`,
+              : `${provinceName.toLocaleUpperCase('tr')} İL ÖZEL İDARESİ`,
       coordinates: coords,
       center: [centerLat, centerLng],
       lengthMeters: pathMeters(coords),
