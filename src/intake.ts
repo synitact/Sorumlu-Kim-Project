@@ -14,7 +14,9 @@ export function payload(row: Entry) {
 }
 
 export async function submit(row:Entry, url:string, key:string, request=fetch) {
-  if (!row.ticket || !key || !url.startsWith('https://')) throw Error('Bağlantı eksik');
+  const local = typeof location !== 'undefined' && location.hostname === '127.0.0.1'
+    && url === location.origin && key === 'local-test';
+  if (!row.ticket || !key || (!local && !url.startsWith('https://'))) throw Error('Bağlantı eksik');
   const response = await request(url + '/rest/v1/rpc/sk_submit', {
     method:'POST', headers:{'Content-Type':'application/json', apikey:key},
     body:JSON.stringify(payload(row)), signal:AbortSignal.timeout(12000)
