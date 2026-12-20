@@ -79,6 +79,7 @@ export const ComplaintList: React.FC<ComplaintListProps> = ({
     const newComp: Complaint = {
       id: `comp-${Date.now()}`,
       streetId: matchedStreet.id,
+      roadSnapshot: matchedStreet,
       streetName: matchedStreet.name,
       city: matchedStreet.city,
       district: matchedStreet.district,
@@ -112,7 +113,7 @@ export const ComplaintList: React.FC<ComplaintListProps> = ({
             <span>Şikayet, Bildirim ve Yurttaş Yorumları</span>
           </h1>
           <p className="text-xs text-neutral-600 mt-0.5">
-            Türkiye genelindeki yollar ve caddeler için yapılan fiziki durum bildirimlerini inceleyin, destekleyin veya yeni kayıt oluşturun.
+            Kayıtlar yalnızca bu tarayıcıda saklanır ve kurumlara gönderilmez. Yeni kayıt için önce haritada bir yol seçin.
           </p>
         </div>
 

@@ -4,6 +4,10 @@ Sorumlu Kim? projesinde **gün gün** ne yaptığımızın kaydı. En yeni en ü
 
 ---
 
+## 0.3.0
+- Yeni şikâyetler yol geometrisini de saklar. Örnek yollar ve varsayılan dilekçe yolu kaldırıldı.
+- İstatistiklerde şehir ve kurum filtreleri uygulanır. Sabit çözüm süreleri kaldırıldı.
+
 ## 0.2.0
 - Açık şikâyet oranları yalnızca yerel kayıtlardan hesaplanır. Veri olmayan yollar sıralanmaz.
 - GPS hatasında sahte konum, varsayılan şikâyet yolu ve sahte canlı senkronizasyon kaldırıldı.

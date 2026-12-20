@@ -45,3 +45,17 @@ test('Kurum önerisi yeniden okunur',()=>{
   read().save([p]);
   assert.deepEqual(read().rows,[p]);
 });
+
+import { MOCK_STREETS } from './src/data/mockData';
+import { withMetrics } from './src/metrics';
+test('Kaydedilmiş yol harita yeniden yüklenince geri gelir',()=>{
+  const r=MOCK_STREETS[0];
+  const item={...row,streetId:r.id,streetName:r.name,city:r.city,district:r.district,authorityType:r.authorityType,roadSnapshot:r};
+  const storage=db();
+  open(storage).save([item]);
+  const roads=withMetrics([],open(storage).rows);
+  assert.equal(roads[0].id,r.id);
+  assert.equal(roads[0].complaintsCount,1);
+  assert.equal(withMetrics([r],open(storage).rows).length,1);
+  assert.throws(()=>open(storage).save([{...item,roadSnapshot:{...r,center:[999,0]}}]));
+});

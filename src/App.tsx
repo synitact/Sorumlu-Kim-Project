@@ -7,7 +7,7 @@ import { useRecords, complaint, proposal } from './records';
 import { nearbyRoad, withMetrics } from './metrics';
 import React, { useState, useEffect } from 'react';
 import { 
-  MOCK_STREETS, 
+
   INITIAL_COMPLAINTS, 
   INITIAL_PROPOSALS, 
   AUTHORITIES_META,
@@ -53,7 +53,7 @@ export default function App() {
   const [currentTab, setCurrentTab] = useState<ViewTab>('harita');
 
   // Streets & Filter States
-  const [roads, setStreets] = useState<StreetSegment[]>(MOCK_STREETS);
+  const [roads, setStreets] = useState<StreetSegment[]>([]);
   const [selectedCity, setSelectedCity] = useState<string>('ALL');
   const [activeAuthorityFilter, setActiveAuthorityFilter] = useState<AuthorityType | 'ALL'>('ALL');
   const [selection, setSelectedStreet] = useState<StreetSegment | null>(null);
@@ -136,7 +136,7 @@ export default function App() {
   // Filtered Streets according to city
   const filteredStreets = streets.filter((s) => {
     if (selectedCity !== 'ALL') {
-      const matchCity = s.city.toLowerCase() === selectedCity.toLowerCase();
+      const matchCity = s.city.toLocaleLowerCase('tr') === selectedCity.toLocaleLowerCase('tr');
       // Also allow national highway corridors if looking across regions
       const isNationalHighway = s.authorityType === 'KGM' && s.roadType === 'otoyol';
       if (!matchCity && !isNationalHighway) return false;
@@ -251,6 +251,7 @@ export default function App() {
   // Jump from complaint or list to map
   const handleSelectStreetAndOpenMap = (streetId: string) => {
     const target = streets.find((s) => s.id === streetId);
+    if (!target) return alert('Bu eski kaydın yol bilgisi bulunamadı. Haritada yeniden arayın.');
     if (target) {
       setSelectedStreet(target);
       setCurrentTab('harita');
@@ -428,19 +429,21 @@ export default function App() {
         {/* Tab 5: Official Petition Generator */}
         {currentTab === 'dilekce' && (
           <div className="flex-1 overflow-y-auto bg-[#F8F9FA]">
-            <PetitionGenerator
+            {!selectedStreet && !multiSelectedStreets.length ? (
+              <button onClick={() => setCurrentTab('harita')}>Dilekçe için haritadan yol seçin</button>
+            ) : <PetitionGenerator
               selectedStreets={
                 multiSelectedStreets.length > 0
                   ? multiSelectedStreets
                   : selectedStreet
                   ? [selectedStreet]
-                  : [streets[0]]
+                  : []
               }
               onRemoveStreet={(id) =>
-                setMultiSelectedStreets((prev) => prev.filter((s) => s.id !== id))
+                multiSelectedStreets.length ? setMultiSelectedStreets((prev) => prev.filter((s) => s.id !== id)) : setSelectedStreet(null)
               }
-              onClearStreets={() => setMultiSelectedStreets([])}
-            />
+              onClearStreets={() => { setMultiSelectedStreets([]); setSelectedStreet(null); }}
+            />}
           </div>
         )}
 
@@ -448,8 +451,12 @@ export default function App() {
         {currentTab === 'istatistikler' && (
           <div className="flex-1 overflow-y-auto bg-[#F8F9FA]">
             <StatisticsDashboard
-              streets={filteredStreets}
-              complaints={complaints}
+              streets={filteredStreets.filter(s =>
+                (selectedCity === 'ALL' || s.city.toLocaleLowerCase('tr') === selectedCity.toLocaleLowerCase('tr')) &&
+                (activeAuthorityFilter === 'ALL' || s.authorityType === activeAuthorityFilter))}
+              complaints={complaints.filter(c =>
+                (selectedCity === 'ALL' || c.city.toLocaleLowerCase('tr') === selectedCity.toLocaleLowerCase('tr')) &&
+                (activeAuthorityFilter === 'ALL' || c.authorityType === activeAuthorityFilter))}
               selectedCity={selectedCity}
               onSelectStreetAndOpenMap={handleSelectStreetAndOpenMap}
             />

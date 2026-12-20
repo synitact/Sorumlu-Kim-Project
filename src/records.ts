@@ -4,12 +4,26 @@ import type { Complaint, AuthorityCorrectionProposal } from './types';
 const authority = (a: unknown) => ['BUYUKSEHIR','ILCE','KGM','IL_OZEL'].some(x => x === a);
 const count = (n: number) => Number.isSafeInteger(n) && n >= 0;
 const filled = (...fields: unknown[]) => fields.every(x => typeof x === 'string' && x.trim());
+function point(p:unknown) {
+  return Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)
+    && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180;
+}
+function snapshot(c: Complaint) {
+  const r = c.roadSnapshot;
+  if (r === undefined) return true;
+  return !!r && r.id === c.streetId && r.name === c.streetName && r.city === c.city
+    && r.district === c.district && r.authorityType === c.authorityType
+    && typeof r.neighborhood === 'string' && filled(r.roadType)
+    && Number.isFinite(r.lengthMeters) && r.lengthMeters >= 0
+    && point(r.center) && Array.isArray(r.coordinates)
+    && r.coordinates.length > 0 && r.coordinates.every(point);
+}
 export function complaint(c: Complaint) {
   return !!c && filled(c.id,c.streetId,c.streetName,c.title,c.description,c.author,c.date)
     && typeof c.city === 'string' && typeof c.district === 'string' && authority(c.authorityType)
     && ['asfalt_cukur','aydinlatma','kaldirim_yaya','altyapi_kazi','tabela_sinyalizasyon','diger'].includes(c.category)
     && ['beklemede','iletildi','cozuldu','reddedildi'].includes(c.status)
-    && count(c.upvotes) && count(c.downvotes)
+    && snapshot(c) && count(c.upvotes) && count(c.downvotes)
     && (c.userVoted === undefined || (c.userVoted === 'up' && c.upvotes > 0) || (c.userVoted === 'down' && c.downvotes > 0))
     && (!c.images || (Array.isArray(c.images) && c.images.every(i => typeof i === 'string')))
     && (!c.officialResponse || filled(c.officialResponse.responder,c.officialResponse.text,c.officialResponse.date));

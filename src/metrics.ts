@@ -8,7 +8,11 @@ export function withMetrics(roads:StreetSegment[], complaints:Complaint[]) {
     if (c.status === 'beklemede' || c.status === 'iletildi') n.open++;
     counts.set(c.streetId,n);
   }
-  return roads.map(road => {
+  const indexed = new Map(roads.map(r => [r.id,r]));
+  for (const {streetId, roadSnapshot: r} of complaints) {
+    if (r && r.id === streetId && !indexed.has(streetId)) indexed.set(streetId,r);
+  }
+  return Array.from(indexed.values()).map(road => {
     const n = counts.get(road.id);
     return {...road, verifiedByCommunity:false, communityVotes:{correct:0,incorrect:0},
       complaintsCount:n?.total ?? 0, chronicScore:n ? Math.round(100*n.open/n.total) : 0};

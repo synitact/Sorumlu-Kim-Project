@@ -71,6 +71,7 @@ export const HeatmapView: React.FC<HeatmapViewProps> = ({
           </div>
 
           <div className="space-y-2.5">
+            {!rankedStreets.length && <p>Seçili yollarda yerel şikâyet kaydı yok.</p>}
             {rankedStreets.map((street, idx) => {
               const meta = AUTHORITIES_META[street.authorityType];
               const isCritical = street.chronicScore >= 70;

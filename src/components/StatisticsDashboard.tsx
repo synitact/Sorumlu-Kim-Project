@@ -29,13 +29,13 @@ export const StatisticsDashboard: React.FC<StatisticsDashboardProps> = ({
 }) => {
   // Regional scope label — reflects the city filter selected in the navbar
   const isNational = !selectedCity || selectedCity === 'ALL';
-  const regionLabel = isNational ? 'ULUSAL' : selectedCity.toUpperCase();
+  const regionLabel = isNational ? 'YEREL' : selectedCity.toUpperCase();
   // Aggregate Metrics
   const totalStreets = streets.length;
   const totalLengthKm = Math.round(streets.reduce((acc, s) => acc + s.lengthMeters, 0) / 1000);
   const totalComplaints = complaints.length;
   const resolvedComplaints = complaints.filter((c) => c.status === 'cozuldu').length;
-  const pendingComplaints = complaints.filter((c) => c.status === 'beklemede').length;
+  const pendingComplaints = complaints.filter((c) => c.status === 'beklemede' || c.status === 'iletildi').length;
   const resolutionRate = Math.round((resolvedComplaints / (totalComplaints || 1)) * 100);
 
   // Authority stats
@@ -46,7 +46,6 @@ export const StatisticsDashboard: React.FC<StatisticsDashboardProps> = ({
       lengthKm: number;
       complaintCount: number;
       resolvedCount: number;
-      avgResolutionDays: number;
     }
   > = {
     BUYUKSEHIR: {
@@ -56,7 +55,6 @@ export const StatisticsDashboard: React.FC<StatisticsDashboardProps> = ({
       ),
       complaintCount: complaints.filter((c) => c.authorityType === 'BUYUKSEHIR').length,
       resolvedCount: complaints.filter((c) => c.authorityType === 'BUYUKSEHIR' && c.status === 'cozuldu').length,
-      avgResolutionDays: 4.2,
     },
     ILCE: {
       count: streets.filter((s) => s.authorityType === 'ILCE').length,
@@ -65,7 +63,6 @@ export const StatisticsDashboard: React.FC<StatisticsDashboardProps> = ({
       ),
       complaintCount: complaints.filter((c) => c.authorityType === 'ILCE').length,
       resolvedCount: complaints.filter((c) => c.authorityType === 'ILCE' && c.status === 'cozuldu').length,
-      avgResolutionDays: 2.8,
     },
     KGM: {
       count: streets.filter((s) => s.authorityType === 'KGM').length,
@@ -74,7 +71,6 @@ export const StatisticsDashboard: React.FC<StatisticsDashboardProps> = ({
       ),
       complaintCount: complaints.filter((c) => c.authorityType === 'KGM').length,
       resolvedCount: complaints.filter((c) => c.authorityType === 'KGM' && c.status === 'cozuldu').length,
-      avgResolutionDays: 7.5,
     },
     IL_OZEL: {
       count: streets.filter((s) => s.authorityType === 'IL_OZEL').length,
@@ -83,7 +79,6 @@ export const StatisticsDashboard: React.FC<StatisticsDashboardProps> = ({
       ),
       complaintCount: complaints.filter((c) => c.authorityType === 'IL_OZEL').length,
       resolvedCount: complaints.filter((c) => c.authorityType === 'IL_OZEL' && c.status === 'cozuldu').length,
-      avgResolutionDays: 9.1,
     },
   };
 
@@ -111,9 +106,7 @@ export const StatisticsDashboard: React.FC<StatisticsDashboardProps> = ({
             {isNational ? 'Yol Rejimi & Kurum Çözüm Performans İstatistikleri' : `${regionLabel} Yol Rejimi & Kurum Performansı`}
           </h1>
           <p className="text-xs text-neutral-600 mt-0.5">
-            {isNational
-              ? 'Büyükşehir, İlçe, Karayolları ve İl Özel İdarelerinin yol ağı payları, şikayet çözme hızları ve bölge yoğunlukları.'
-              : `${regionLabel} genelinde yol ağı payları, kurum sorumlulukları ve en çok bildirim alan ilçeler.`}
+            Bu tarayıcıdaki kayıtlar ve yüklenen yollar gösterilir. Kurum bilgileri tahminidir.
           </p>
         </div>
       </div>
@@ -154,7 +147,7 @@ export const StatisticsDashboard: React.FC<StatisticsDashboardProps> = ({
           <div className="bg-white rounded-xl border border-neutral-300 p-4 shadow-xs">
             <div className="text-xs font-mono font-bold uppercase tracking-wider text-[#121212] border-b border-neutral-200 pb-2 mb-3 flex items-center justify-between">
               <span>KURUM BAZINDA YOL YETKİSİ VE ÇÖZÜM HIZI PERFORMANSI</span>
-              <span className="text-[11px] text-neutral-500 font-normal">Son 90 Gün</span>
+              <span className="text-[11px] text-neutral-500 font-normal">Tüm yerel kayıtlar</span>
             </div>
 
             <div className="overflow-x-auto">
@@ -187,7 +180,7 @@ export const StatisticsDashboard: React.FC<StatisticsDashboardProps> = ({
                         </td>
                         <td className="py-3 px-3 text-neutral-700">{stat.lengthKm} km</td>
                         <td className="py-3 px-3 text-neutral-700">{stat.complaintCount}</td>
-                        <td className="py-3 px-3 text-neutral-900 font-bold">{stat.avgResolutionDays} Gün</td>
+                        <td className="py-3 px-3 text-neutral-900 font-bold">Veri yok</td>
                         <td className="py-3 px-3">
                           <div className="flex items-center gap-2">
                             <div className="w-16 bg-neutral-200 h-1.5 overflow-hidden">
