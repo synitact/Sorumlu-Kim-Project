@@ -1,3 +1,4 @@
+import {evidence} from '../services/evidence';
 import React, { useState } from 'react';
 import {
   Share2,
@@ -52,6 +53,7 @@ export const StreetDetailPanel: React.FC<StreetDetailPanelProps> = ({
   onSelectUtilityWork,
 }) => {
   const meta = AUTHORITIES_META[street.authorityType];
+  const source = evidence(street.city, street.name, typeof street.routeRef === 'string' ? street.routeRef : '', street.district);
   const streetComplaints = complaints.filter((c) => c.streetId === street.id);
   const streetUtilityWorks = utilityWorks.filter((w) => w.streetId === street.id);
 
@@ -250,6 +252,12 @@ export const StreetDetailPanel: React.FC<StreetDetailPanelProps> = ({
             </div>
           </div>
 
+          {source && <a href={source.url} target="_blank" rel="noreferrer" className="text-xs underline">
+            {source.label}
+          </a>}
+          {source?.municipalNote && <a href={source.municipalNote} target="_blank" rel="noreferrer" className="text-xs underline">
+            Güzelhisar 832 ada 8 parsel cephesinde Büyükşehir sorumluluğu bildirmiştir. Kesimi teyit edin.
+          </a>}
           {/* Interactive Info Badges: Legal Basis, Contact Hotline, Department, Specs, Verification */}
           <AuthorityInfoBadges street={street} variant="detailed" />
         </div>

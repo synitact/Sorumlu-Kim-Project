@@ -1,4 +1,17 @@
-# Sorumlu Kim? • 1.4.0 doğrulama raporu
+# 1.6.0 • Kaynak incelemesi
+
+81 ilde 171 örnek yeniden işlendi. 65 satırda uygulamadaki kaynak bağlantısı kontrol edildi. 63 satırda yol adı veya çalışma için aday belge bulundu. 43 satırda uygun belge bulunamadı. Güncel bakım görevini belirlemek için kesim ve protokol teyidi gerekir.
+
+- [2025 devlet yolu tabloları](https://www.kgm.gov.tr/SiteCollectionDocuments/KGMdocuments/Istatistikler/TrafikveUlasimBilgileri/25TrafikUlasimBilgileri.pdf) ve [2023 il yolu tabloları](https://www.kgm.gov.tr/SiteCollectionDocuments/KGMdocuments/Istatistikler/TrafikveUlasimBilgileri/23IlYollariTrafikUlasimBilgileri.pdf) il ve kontrol kesim koduyla karşılaştırıldı. 51 devlet yolu ve 10 il yolu örneği eşleşti. On il yolu tahmini KGM olarak güncellendi.
+- [Muğla Büyükşehir Belediyesi](https://www.mugla.bel.tr/haber/buyuksehir-guvenli-yol-calismalarina-devam-ediyor) İkizce Mahalle yolunda bariyer çalışması bildirdi. Menteşe İkizce Yolu tahmini Büyükşehir olarak değişti. [İBB](https://yolbakim.ibb.istanbul/sikca-sorulan-sorular) Bağdat Caddesi’ni ana arter örneği olarak veriyor.
+- [Aydın Büyükşehir yazısı, sayfa 19](https://www.efeler.bel.tr/upload/content/plan-aciklama-raporu_69d64cbdabba2.pdf#page=19) Güzelhisar 832 ada 8 parsel cephesini ele alıyor. D320 kaydı tüm bulvarın sorumluluğunu kesinleştirmiyor. İlgili eşleşmede otomatik dilekçe durdurulur.
+- [Siirt İl Özel İdaresi](https://www.siirtozelidaresi.gov.tr/ilimiz-koy-yollari-sicak-asfaltla-bulusuyor) Ekmekçiler–Bayraktepe grup yolundaki 6 km çalışmayı bildiriyor. Ayrı OSRM rota kontrolünde köy merkezleri arası 9.072 m ve adı Ekmekçiler Köyü Yolu olan kısım 8.561 m çıktı. Uygulama 330 koordinatla 8.556 m hesapladı. Çalışma alanı bütün yol olarak yorumlanmadı.
+
+31 otomatik test, TypeScript, üretim derlemesi, Chrome ve Edge ile geçici veritabanı testleri geçti. Canlı veritabanı kurulmadı.
+
+---
+
+## Önceki inceleme • Sorumlu Kim? • 1.4.0 doğrulama raporu
 
 20 Aralık 2026
 

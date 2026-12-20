@@ -1,3 +1,4 @@
+import {evidence} from '../services/evidence';
 import React, { useState, useEffect } from 'react';
 import {
   Download,
@@ -139,6 +140,7 @@ export const PetitionGenerator: React.FC<PetitionGeneratorProps> = ({
   // Validation & step config
   const tcknDigits = formData.applicantTckn.replace(/\D/g, '');
   const step1Valid = formData.applicantName.trim().length > 1 && tcknDigits.length === 11;
+  const conflict = selectedStreets.some(s => evidence(s.city,s.name,typeof s.routeRef==='string'?s.routeRef:'',s.district)?.municipalNote);
   const uncertain = selectedStreets.some(s => s.authorityType === 'ILCE' &&
     (!s.district || ['İlçe belirsiz','Merkez / Çevre'].includes(s.district)));
   const mixed = selectedStreets.some(s => s.authorityType !== primaryStreet?.authorityType ||
@@ -247,6 +249,7 @@ export const PetitionGenerator: React.FC<PetitionGeneratorProps> = ({
         )}
 
         {/* STEP 2 — Complaint */}
+        {conflict && <p role="alert">Bu yolun bazı kesimlerinde belediye görevi de kayıtlı. Kesim teyit edilmeden otomatik dilekçe oluşturulamaz.</p>}
         {uncertain && <p role="alert">İlçe belirlenemedi. Dilekçe için adres aramasından ilçesi bilinen bir yol seçin.</p>}
         {mixed && <p role="alert">Farklı kurumlar için ayrı dilekçeler hazırlayın.</p>}
         {step === 2 && !step2Valid && <p>Konu, açıklama ve talep boş bırakılamaz.</p>}
@@ -382,7 +385,7 @@ export const PetitionGenerator: React.FC<PetitionGeneratorProps> = ({
 
         {step < 3 && (
           <button
-            disabled={uncertain || mixed || (step === 1 && !step1Valid) || (step === 2 && !step2Valid)}
+            disabled={conflict || uncertain || mixed || (step === 1 && !step1Valid) || (step === 2 && !step2Valid)}
             onClick={() => setStep((step + 1) as 1 | 2 | 3)}
             className="bg-[#121212] hover:bg-neutral-800 text-white font-bold py-2 px-5 rounded-xl flex items-center gap-1.5 text-xs transition disabled:opacity-40 disabled:cursor-not-allowed">
             {step === 1 ? 'Devam Et' : 'Önizle'} <ArrowRight className="w-4 h-4" />

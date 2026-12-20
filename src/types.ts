@@ -99,6 +99,7 @@ export interface AuthorityMeta {
 }
 
 export interface StreetSegment {
+  routeRef?: string;
   id: string;
   name: string;
   roadType: RoadType;

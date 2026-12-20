@@ -1,4 +1,4 @@
-# Sorumlu Kim? 1.4.0
+# Sorumlu Kim? 1.6.0
 
 ## Yerel kullanım
 
@@ -20,3 +20,11 @@ Bu sürümde canlı veritabanı yapılandırılmadı. Bağlantı kapalıyken yal
 Merkezi gönderim ayrı onay gerektirir. Alındı numarası aynı kaydın yeniden gönderilmesini tekilleştirir. Farklı cihazlardan gelen aynı içerik birleştirilmez. İsim alanı, belge bağlantısı, koordinatlar, oylar ve dilekçe bilgileri aktarılmaz. Serbest metin ve yol kimliği aktarılır. Ortak yayın akışı yoktur. Canlı kullanımdan önce istek sınırları, moderasyon, saklama süresi, iletişim kanalı ve silme süreci belirlenmelidir.
 
 [81 ilde yol kontrolü ve sınırlamalar](FIELD.md)
+
+## Ortak kayıt testi
+
+Node 22, Chrome, Edge ve yukarıdaki test bağımlılıklarıyla `node check-local.mjs` çalıştırın. Test ayrı bir geçici derleme, yalnızca 127.0.0.1 üzerinden erişilen bir HTTP hizmeti ve bellek içi PostgreSQL kullanır. Her tarayıcıda bir deneme kaydı oluşturur. İlk yazmadan sonra 503 yanıtı döndürür ve tekrar denemenin kopya oluşturmadığını doğrular. Test sonunda hizmet kapanır. Bu test canlı Supabase veya PostgREST erişimini doğrulamaz.
+
+## Yetki kaynakları
+
+Yol kartı il ve güzergâh numarası veya il, ilçe ve yol adına göre kaynak gösterir. KGM eşleşmesi yol ağını gösterir. Sözleşmeli işletme, görev devri ve şehir geçişlerinde ilgili kesimin güncel sorumlusu ayrıca kontrol edilmelidir. [Kontrol sonuçları](FIELD.md).

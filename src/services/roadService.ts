@@ -1,3 +1,4 @@
+import {evidence} from './evidence';
 import { AuthorityType, ProvinceMeta, RoadType, StreetSegment, TurkeyRegion } from '../types';
 
 // Complete 81 Provinces of Turkey with geographic centers, metropolitan status and regions
@@ -122,12 +123,17 @@ export function municipalName(city:string,district?:string) {
 
 export function classifyRoadAuthority(
   tags: Record<string, string>,
-  provinceName: string
+  provinceName: string, districtName = ''
 ): { authorityType: AuthorityType; roadType: RoadType; reason: string } {
   const highway = tags.highway || '';
   const ref = tags.ref || '';
   const name = tags.name || tags['name:tr'] || '';
   const operator = tags.operator || '';
+  const source = evidence(provinceName,name,ref,districtName);
+  if (source) return {authorityType:source.authority,
+    roadType:source.authority==='IL_OZEL' ? 'koy_yolu' : source.authority==='KGM' ?
+      (ref.startsWith('O-')?'otoyol':'devlet_yolu') : 'cadde',
+    reason:source.label};
   const isMetro = metroKeys.has(provinceKey(provinceName));
 
   // 1. KGM (Karayolları Genel Müdürlüğü) Detection:
@@ -272,7 +278,7 @@ export async function fetchLiveRoadsFromOverpass(
         const centerLng = coords.reduce((acc, curr) => acc + curr[1], 0) / coords.length;
 
         // Classify
-        const classification = classifyRoadAuthority(tags, provinceName);
+        const classification = classifyRoadAuthority(tags, provinceName, districtName || tags['addr:district'] || tags['is_in:district']);
         
         const rawName = tags.name || tags['name:tr'] || tags.ref || '';
         const defaultName = rawName 
@@ -290,6 +296,7 @@ export async function fetchLiveRoadsFromOverpass(
           city: provinceName,
           district: districtName || tags['addr:district'] || tags['is_in:district'] || 'İlçe belirsiz',
           neighborhood: tags['addr:suburb'] || tags['addr:neighbourhood'] || 'Mahallesi',
+          routeRef: tags.ref,
           authorityType: classification.authorityType,
           authorityCustomName: classification.authorityType === 'BUYUKSEHIR'
             ? `${provinceName.toLocaleUpperCase('tr')} BÜYÜKŞEHİR BELEDİYESİ`
@@ -406,7 +413,7 @@ export async function fetchRoadByOsmWay(
     if (!validPath(coords)) return null;
     const centerLat = coords.reduce((acc, c) => acc + c[0], 0) / coords.length;
     const centerLng = coords.reduce((acc, c) => acc + c[1], 0) / coords.length;
-    const classification = classifyRoadAuthority(tags, provinceName);
+    const classification = classifyRoadAuthority(tags, provinceName, districtName || tags['addr:district'] || tags['is_in:district']);
     const name = tags.name || tags['name:tr'] || tags.ref || 'İsimsiz Yol';
     const district = districtName || tags['addr:district'] || tags['is_in:district'] || 'İlçe belirsiz';
 
@@ -417,6 +424,7 @@ export async function fetchRoadByOsmWay(
       city: provinceName,
       district,
       neighborhood: tags['addr:suburb'] || tags['addr:neighbourhood'] || 'Mahallesi',
+      routeRef: tags.ref,
       authorityType: classification.authorityType,
       authorityCustomName:
         classification.authorityType === 'BUYUKSEHIR'

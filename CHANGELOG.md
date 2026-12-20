@@ -4,6 +4,13 @@ Sorumlu Kim? projesinde **gün gün** ne yaptığımızın kaydı. En yeni en ü
 
 ---
 
+## 1.6.0
+- 61 il ve yol numarası eşleşmesi ile iki otoyol ve iki belediye kaydı için kaynak bağlantıları eklendi. 171 örnekte 11 tahmin değişti.
+- Siirt Ekmekçiler yoluna çalışma kaydı, Aydın Denizli Bulvarı için kesim uyarısı ve dilekçe kontrolü eklendi.
+
+## 1.5.0
+- Chrome ve Edge için ortak geçici PostgreSQL testi eklendi. İlk alındı kaybında aynı kayıt numarasıyla tekrar gönderim sınandı.
+
 ## 1.4.0
 - 81 ilde 171 yol örneği ve 456 OSM kaydı kontrol edildi. İl anahtarları önceden hesaplanır. Sınırlamalar FIELD.md içinde.
 
