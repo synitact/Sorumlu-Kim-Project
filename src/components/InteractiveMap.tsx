@@ -201,7 +201,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       }
     } catch (e) {
       console.warn('Scan error:', e);
-      setLiveScanMessage('Canlı yol tarama servisi meşgul, yerel yol veritabanı aktif.');
+      setLiveScanMessage('Yol verisi alınamadı. Önceden yüklenen yollar korunuyor.');
     } finally {
       setIsScanningRoads(false);
       setTimeout(() => {

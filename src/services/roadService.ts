@@ -219,16 +219,22 @@ const overpassCoordinatesCache = new Map<string, StreetSegment | null>();
 // Overpass API Server endpoints (load balance & failover)
 const OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
-  'https://lz4.overpass-api.de/api/interpreter',
-  'https://z.overpass.osm.ch/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
 ];
 
-let endpointIndex = 0;
-function getNextOverpassEndpoint(): string {
-  const url = OVERPASS_ENDPOINTS[endpointIndex % OVERPASS_ENDPOINTS.length];
-  endpointIndex++;
-  return url;
+async function queryRoads(query:string) {
+  for (const endpoint of OVERPASS_ENDPOINTS) {
+    try {
+      const response = await fetch(endpoint, {
+        method:'POST', body:new URLSearchParams({data:query}),
+        signal:AbortSignal.timeout(15000)
+      });
+      if (!response.ok) continue;
+      const data = await response.json();
+      if (Array.isArray(data?.elements) && !data.remark) return data;
+    } catch { /* Sonraki sunucuyu dene. */ }
+  }
+  throw Error('Yol hizmetine ulaşılamadı');
 }
 
 // Dynamic Fetcher: Fetches all real roads in visible bounding box from OpenStreetMap Overpass API
@@ -241,7 +247,7 @@ export async function fetchLiveRoadsFromOverpass(
   districtName?: string
 ): Promise<StreetSegment[]> {
   // Round to 3 decimal digits for cache key (~100m grid)
-  const cacheKey = `${south.toFixed(3)},${west.toFixed(3)},${north.toFixed(3)},${east.toFixed(3)}_${provinceName}`;
+  const cacheKey = `${south.toFixed(3)},${west.toFixed(3)},${north.toFixed(3)},${east.toFixed(3)}_${provinceName}_${districtName ?? ""}`;
   if (overpassBoundingBoxCache.has(cacheKey)) {
     return overpassBoundingBoxCache.get(cacheKey) || [];
   }
@@ -256,24 +262,7 @@ export async function fetchLiveRoadsFromOverpass(
   `;
 
   try {
-    const endpoint = getNextOverpassEndpoint();
-    const response = await fetch(endpoint, { signal: AbortSignal.timeout(15000),
-      method: 'POST',
-      body: `data=${encodeURIComponent(query)}`,
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error(`Overpass status: ${response.status}`);
-    }
-
-    const data = await response.json();
-    if (!data || !data.elements || !Array.isArray(data.elements)) {
-      return [];
-    }
-
+    const data = await queryRoads(query);
     const parsedStreets: StreetSegment[] = [];
 
     data.elements.forEach((elem: any) => {
@@ -303,7 +292,7 @@ export async function fetchLiveRoadsFromOverpass(
           name: defaultName,
           roadType: classification.roadType,
           city: provinceName,
-          district: districtName || tags['addr:district'] || tags['is_in:district'] || 'Merkez / Çevre',
+          district: districtName || tags['addr:district'] || tags['is_in:district'] || 'İlçe belirsiz',
           neighborhood: tags['addr:suburb'] || tags['addr:neighbourhood'] || 'Mahallesi',
           authorityType: classification.authorityType,
           authorityCustomName: classification.authorityType === 'BUYUKSEHIR'
@@ -333,8 +322,7 @@ export async function fetchLiveRoadsFromOverpass(
     overpassBoundingBoxCache.set(cacheKey, parsedStreets);
     return parsedStreets;
   } catch (err) {
-    console.warn('Overpass fetch failed, continuing with fallback:', err);
-    return [];
+    throw err;
   }
 }
 
@@ -348,6 +336,7 @@ export interface GeoPlace {
   isRoad: boolean;    // true if this is an actual street/road
   osmType?: string;   // 'way' | 'node' | 'relation'
   osmId?: number;
+  district?: string;
   province?: string;  // il — needed to classify the road authority
 }
 
@@ -365,8 +354,8 @@ export async function geocodeSearch(query: string): Promise<GeoPlace[]> {
     const places: GeoPlace[] = data.map((d: any): GeoPlace => {
       const a = d.address || {};
       const isRoad = d.class === 'highway' || d.addresstype === 'road';
-      const il = a.province || a.city || a.state || '';
-      const ilce = a.town || a.city_district || a.county || a.district || a.municipality || '';
+      const il = a.province || a.state || a.city || '';
+      const ilce = a.town || a.county || a.district || a.city_district || a.municipality || '';
       const mahalle = a.neighbourhood || a.quarter || a.suburb || a.village || '';
 
       const title = isRoad
@@ -389,6 +378,7 @@ export async function geocodeSearch(query: string): Promise<GeoPlace[]> {
         osmType: d.osm_type,
         osmId: d.osm_id,
         province: il,
+        district: ilce,
       };
     });
 
@@ -410,14 +400,8 @@ export async function fetchRoadByOsmWay(
   districtName?: string
 ): Promise<StreetSegment | null> {
   try {
-    const query = `[out:json][timeout:12];way(${osmId});out tags geom;`;
-    const res = await fetch(getNextOverpassEndpoint(), { signal: AbortSignal.timeout(15000),
-      method: 'POST',
-      body: `data=${encodeURIComponent(query)}`,
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
+    const query = `[out:json][timeout:12];way(${osmId});out body geom;`;
+    const data = await queryRoads(query);
     const el = (data.elements || []).find((e: any) => e.type === 'way' && e.geometry && e.geometry.length >= 2);
     if (!el || el.id !== osmId || !el.tags?.highway) return null;
 
@@ -428,7 +412,7 @@ export async function fetchRoadByOsmWay(
     const centerLng = coords.reduce((acc, c) => acc + c[1], 0) / coords.length;
     const classification = classifyRoadAuthority(tags, provinceName);
     const name = tags.name || tags['name:tr'] || tags.ref || 'İsimsiz Yol';
-    const district = districtName || tags['addr:district'] || tags['is_in:district'] || 'Merkez';
+    const district = districtName || tags['addr:district'] || tags['is_in:district'] || 'İlçe belirsiz';
 
     return {
       id: `osm_way_${el.id}`,
@@ -481,7 +465,7 @@ export async function fetchRoadAtLocation(lat: number, lng: number): Promise<Str
     const address = geoData.address || {};
 
     const provinceName = address.province || address.state || address.city || 'Türkiye';
-    const districtName = address.town || address.district || address.borough || address.suburb || 'Merkez';
+    const districtName = address.town || address.county || address.district || address.city_district || '';
     if (geoData.osm_type !== 'way' || !Number.isSafeInteger(geoData.osm_id)) return null;
     const segment = await fetchRoadByOsmWay(geoData.osm_id, provinceName, districtName);
     if (overpassCoordinatesCache.size >= 100) overpassCoordinatesCache.delete(overpassCoordinatesCache.keys().next().value!);

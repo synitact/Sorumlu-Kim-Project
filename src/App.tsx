@@ -128,13 +128,15 @@ export default function App() {
     let street: StreetSegment | null = null;
     // For actual streets, pull the real OSM geometry + proper authority classification
     if (place.isRoad && place.osmType === 'way' && place.osmId) {
-      street = await fetchRoadByOsmWay(place.osmId, place.province || 'Türkiye');
+      street = await fetchRoadByOsmWay(place.osmId, place.province || 'Türkiye', place.district);
     }
     if (!street) street = await fetchRoadAtLocation(place.lat, place.lng);
     if (request !== lookup.current) return;
     if (street) {
       handleAddStreets([street]);
       setSelectedStreet(street);
+    } else {
+      alert('Yol geometrisi alınamadı. Bağlantınızı kontrol edip haritadan tekrar seçin.');
     }
   };
 
