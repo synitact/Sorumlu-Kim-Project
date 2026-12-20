@@ -4,6 +4,7 @@
  */
 
 import { useRecords, complaint, proposal } from './records';
+import { nearbyRoad, withMetrics } from './metrics';
 import React, { useState, useEffect } from 'react';
 import { 
   MOCK_STREETS, 
@@ -52,16 +53,18 @@ export default function App() {
   const [currentTab, setCurrentTab] = useState<ViewTab>('harita');
 
   // Streets & Filter States
-  const [streets, setStreets] = useState<StreetSegment[]>(MOCK_STREETS);
+  const [roads, setStreets] = useState<StreetSegment[]>(MOCK_STREETS);
   const [selectedCity, setSelectedCity] = useState<string>('ALL');
   const [activeAuthorityFilter, setActiveAuthorityFilter] = useState<AuthorityType | 'ALL'>('ALL');
-  const [selectedStreet, setSelectedStreet] = useState<StreetSegment | null>(null);
+  const [selection, setSelectedStreet] = useState<StreetSegment | null>(null);
   const [multiSelectedStreets, setMultiSelectedStreets] = useState<StreetSegment[]>([]);
   const [isMultiSelectMode, setIsMultiSelectMode] = useState<boolean>(false);
 
   const [complaints, setComplaints, complaintsBlocked] = useRecords('sorumlu_kim_complaints', complaint, INITIAL_COMPLAINTS);
   const [proposals, setProposals, proposalsBlocked] = useRecords('sorumlu_kim_proposals', proposal, INITIAL_PROPOSALS);
-  const utilityWorks: PublicUtilityWork[] = [];
+  const streets = React.useMemo(() => withMetrics(roads, complaints), [roads, complaints]);
+  const selectedStreet = streets.find(s => s.id === selection?.id) ?? selection;
+  const utilityWorks = React.useMemo<PublicUtilityWork[]>(() => [], []);
   useEffect(() => {
     if (complaintsBlocked || proposalsBlocked) {
       alert('Bazı yerel kayıtlar okunamadı. Eski verilerin üzerine yazılmayacak. Tarayıcı verilerini silmeyin.');
@@ -145,7 +148,11 @@ export default function App() {
   const handleAddStreets = (newStreets: StreetSegment[]) => {
     setStreets((prev) => {
       const existingIds = new Set(prev.map((s) => s.id));
-      const toAdd = newStreets.filter((s) => !existingIds.has(s.id));
+      const toAdd = newStreets.filter(s => {
+        if (existingIds.has(s.id)) return false;
+        existingIds.add(s.id);
+        return true;
+      });
       if (toAdd.length === 0) return prev;
       return [...prev, ...toAdd];
     });
@@ -166,31 +173,14 @@ export default function App() {
         setCustomPinPos([latitude, longitude]);
         setCurrentTab('harita');
 
-        // Find nearest street
-        let closest: StreetSegment | null = null;
-        let minDist = Infinity;
-        streets.forEach((st) => {
-          st.coordinates.forEach((pt) => {
-            const d = Math.hypot(pt[0] - latitude, pt[1] - longitude);
-            if (d < minDist) {
-              minDist = d;
-              closest = st;
-            }
-          });
-        });
-
-        if (closest) {
-          setSelectedStreet(closest);
-        }
+        setSelectedStreet(nearbyRoad(streets,latitude,longitude));
       },
-      (err) => {
+      () => {
         setIsGpsLoading(false);
-        // Fallback simulation to Istanbul center if user denies permission in sandboxed preview
-        const fallbackPos: [number, number] = [41.0664, 28.9951]; // Mecidiyeköy / Büyükdere
-        setUserGpsPos(fallbackPos);
-        setCustomPinPos(fallbackPos);
-        setSelectedStreet(streets[0]);
-        setCurrentTab('harita');
+        setUserGpsPos(null);
+        setCustomPinPos(null);
+        setSelectedStreet(null);
+        alert('Konum alınamadı. Haritadan bir yol seçebilirsiniz.');
       },
       { enableHighAccuracy: true, timeout: 8000 }
     );

@@ -301,9 +301,9 @@ export async function fetchLiveRoadsFromOverpass(
           laneCount: parseInt(tags.lanes || '2', 10),
           speedLimit: parseInt(tags.maxspeed || (classification.authorityType === 'KGM' ? '110' : '50'), 10),
           status: 'normal',
-          chronicScore: Math.floor(Math.random() * 35) + 10,
-          verifiedByCommunity: true,
-          communityVotes: { correct: 14, incorrect: 1 },
+          chronicScore: 0,
+          verifiedByCommunity: false,
+          communityVotes: { correct: 0, incorrect: 0 },
           complaintsCount: 0,
         };
 
@@ -432,9 +432,9 @@ export async function fetchRoadByOsmWay(
       laneCount: parseInt(tags.lanes || '2', 10),
       speedLimit: parseInt(tags.maxspeed || (classification.authorityType === 'KGM' ? '110' : '50'), 10),
       status: 'normal',
-      chronicScore: Math.floor(Math.random() * 35) + 10,
-      verifiedByCommunity: true,
-      communityVotes: { correct: 12, incorrect: 1 },
+      chronicScore: 0,
+      verifiedByCommunity: false,
+      communityVotes: { correct: 0, incorrect: 0 },
       complaintsCount: 0,
     };
   } catch {
@@ -503,9 +503,9 @@ export async function fetchRoadAtLocation(lat: number, lng: number): Promise<Str
       laneCount: 2,
       speedLimit: classification.authorityType === 'KGM' ? 110 : 50,
       status: 'normal',
-      chronicScore: 25,
+      chronicScore: 0,
       verifiedByCommunity: false,
-      communityVotes: { correct: 3, incorrect: 0 },
+      communityVotes: { correct: 0, incorrect: 0 },
       complaintsCount: 0,
     };
 

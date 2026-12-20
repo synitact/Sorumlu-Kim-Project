@@ -46,7 +46,7 @@ export const ComplaintList: React.FC<ComplaintListProps> = ({
 
   // New Complaint Form State
   const [formStreetId, setFormStreetId] = useState<string>(
-    initialSelectedStreet ? initialSelectedStreet.id : streets[0]?.id || ''
+    initialSelectedStreet ? initialSelectedStreet.id : ''
   );
   const [formCategory, setFormCategory] = useState<ComplaintCategory>('asfalt_cukur');
   const [formTitle, setFormTitle] = useState('');
@@ -380,6 +380,7 @@ export const ComplaintList: React.FC<ComplaintListProps> = ({
                   onChange={(e) => setFormStreetId(e.target.value)}
                   className="w-full bg-[#F8F9FA] rounded-xl border border-neutral-300 p-2 text-[#121212] focus:outline-none focus:border-[#121212] focus:bg-white font-mono text-xs"
                 >
+                  <option value="">Yol seçin</option>
                   {streets.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name} ({s.district} / {s.city}) - {AUTHORITIES_META[s.authorityType].shortName}

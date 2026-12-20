@@ -4,6 +4,16 @@ Sorumlu Kim? projesinde **gün gün** ne yaptığımızın kaydı. En yeni en ü
 
 ---
 
+## 0.2.0
+- Açık şikâyet oranları yalnızca yerel kayıtlardan hesaplanır. Veri olmayan yollar sıralanmaz.
+- GPS hatasında sahte konum, varsayılan şikâyet yolu ve sahte canlı senkronizasyon kaldırıldı.
+- Dağıtım öncesinde tip kontrolü ve testler zorunlu.
+
+## 0.1.0
+- Şikâyet ve öneri kayıtlarında biçim, kimlik ve yazma hatası kontrolleri eklendi.
+- Örnek kayıtlar ayrıldı. Eski kamu çalışmaları anahtarı değiştirilmeden bırakıldı.
+- Kayıtlar yalnızca bu tarayıcıda tutulur. Merkezi kayıt ve resmî iletim yoktur.
+
 ## 27.10.2026
 
 - 🎛️ **Sekmeler sakin segment kontrolüne çevrildi**: üstteki 6 sekme artık tek bir gri tepsi içinde beyaz "aktif pastil" ile gösteriliyor (modern app hissi, tutarlı yuvarlak köşe); gece modu uyumlu, çalışma sayısı rozeti korundu

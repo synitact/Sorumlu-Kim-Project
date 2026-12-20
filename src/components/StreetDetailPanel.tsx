@@ -269,9 +269,9 @@ export const StreetDetailPanel: React.FC<StreetDetailPanelProps> = ({
             </div>
           </div>
           <div className="bg-[#F8F9FA] p-2 rounded-xl border border-neutral-300">
-            <div className="text-[10px] text-neutral-500">KRONİK SKOR</div>
-            <div className={`text-xs font-bold ${street.chronicScore > 60 ? 'text-[#C2410C]' : 'text-[#047857]'}`}>
-              %{street.chronicScore}
+            <div className="text-[10px] text-neutral-500">AÇIK KAYIT</div>
+            <div className={`text-xs font-bold ${street.chronicScore >= 70 ? 'text-[#C2410C]' : 'text-[#047857]'}`}>
+              {street.complaintsCount ? '%' + street.chronicScore : 'Veri yok'}
             </div>
           </div>
         </div>

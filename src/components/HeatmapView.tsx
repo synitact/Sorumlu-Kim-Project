@@ -25,8 +25,8 @@ export const HeatmapView: React.FC<HeatmapViewProps> = ({
   onSelectAuthorityFilter,
 }) => {
   // Sort streets by chronic problem score
-  const rankedStreets = [...streets].sort((a, b) => b.chronicScore - a.chronicScore);
-  const criticalStreets = rankedStreets.filter((s) => s.chronicScore >= 60);
+  const rankedStreets = streets.filter(s => s.complaintsCount > 0).sort((a, b) => b.chronicScore - a.chronicScore);
+  const criticalStreets = rankedStreets.filter((s) => s.chronicScore >= 70);
 
   return (
     <div className="max-w-7xl mx-auto p-3 sm:p-5">
@@ -40,10 +40,10 @@ export const HeatmapView: React.FC<HeatmapViewProps> = ({
             </span>
           </div>
           <h1 className="text-lg sm:text-xl font-black text-[#121212] tracking-tight uppercase mt-1">
-            Yol Sorumluluğu & Kronik Sorun Isı Haritası
+            Yerel Açık Şikâyet Oranı
           </h1>
           <p className="text-xs text-neutral-600 mt-0.5">
-            Süregelen altyapı kazıları, çözülmeyen çukur bildirimleri ve yetki çakışması yaşanan en problemli arterleri analiz edin.
+            Her yol için bekleyen ve iletilen kayıtların tüm yerel kayıtlara oranı gösterilir. %70 ve üzeri kritik kabul edilir.
           </p>
         </div>
 
@@ -55,7 +55,7 @@ export const HeatmapView: React.FC<HeatmapViewProps> = ({
           <div className="bg-[#F8F9FA] p-2.5 rounded-xl border border-neutral-300 text-center font-mono">
             <div className="text-[10px] text-neutral-500">ORTALAMA SKOR</div>
             <div className="text-sm font-bold text-[#C2410C]">
-              %{Math.round(streets.reduce((acc, s) => acc + s.chronicScore, 0) / (streets.length || 1))}
+              %{Math.round(rankedStreets.reduce((acc, s) => acc + s.chronicScore, 0) / (rankedStreets.length || 1))}
             </div>
           </div>
         </div>
@@ -159,7 +159,7 @@ export const HeatmapView: React.FC<HeatmapViewProps> = ({
             <div className="space-y-2.5">
               {(['BUYUKSEHIR', 'ILCE', 'KGM', 'IL_OZEL'] as AuthorityType[]).map((authType) => {
                 const meta = AUTHORITIES_META[authType];
-                const count = streets.filter((s) => s.authorityType === authType).length;
+                const count = rankedStreets.filter((s) => s.authorityType === authType).length;
                 const avgScore = Math.round(
                   streets
                     .filter((s) => s.authorityType === authType)
@@ -191,7 +191,7 @@ export const HeatmapView: React.FC<HeatmapViewProps> = ({
                     </div>
 
                     <div className="flex items-center justify-between mt-1 text-[10px] text-neutral-500 font-mono">
-                      <span>Ortalama Kronik Yoğunluk</span>
+                      <span>Ortalama Açık Kayıt Oranı</span>
                       <span className="text-[#121212] font-bold">%{avgScore}</span>
                     </div>
                   </div>
