@@ -4,6 +4,18 @@ Sorumlu Kim? projesinde **gün gün** ne yaptığımızın kaydı. En yeni en ü
 
 ---
 
+## 1.4.0
+- 81 ilde 171 yol örneği ve 456 OSM kaydı kontrol edildi. İl anahtarları önceden hesaplanır. Sınırlamalar FIELD.md içinde.
+
+## 1.3.0
+- GPS reddi, çevrimdışı kayıt, mobil form, tekrar ve PDF indirme sınamaları. Yüklenmiş yolun eksik ilçesi adres aramasıyla tamamlanır.
+
+## 1.2.0
+- Yol adından yapılan kurum çıkarımları daraltıldı. İlçesi bilinmeyen yerel yollar için dilekçe hedefi kontrolü eklendi.
+
+## 1.1.0
+- Adres sonucundan ilçe aktarımı ve harita hizmeti hata yanıtlarında yedek sunucu denemesi eklendi.
+
 ## 1.0.0
 - Yerel sürüm. Anonim şikâyet ve öneriler, yol geometrisi ve oylar tarayıcıda saklanır.
 - Kurum tahmini ve veri kapsamı açıklamaları güncellendi. Arama sonuçlarında geç yanıtlar elenir.

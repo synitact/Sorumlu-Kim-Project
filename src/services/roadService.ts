@@ -111,9 +111,11 @@ export function provinceKey(name:string) {
   return name.trim().toLocaleLowerCase('tr').replaceAll('â','a').replace(/ ili$/, '');
 }
 
+const metroKeys = new Set([...METROPOLITAN_PROVINCES].map(provinceKey));
+
 export function municipalName(city:string,district?:string) {
-  const metro = TURKEY_PROVINCES.some(p => p.isMetropolitan && provinceKey(p.name) === provinceKey(city));
-  if (!district || district === 'İlçe belirsiz') return 'BELEDİYE TEYİDİ GEREKİYOR';
+  const metro = metroKeys.has(provinceKey(city));
+  if (!district || district === 'İlçe belirsiz' || (metro && district === 'Merkez')) return 'BELEDİYE TEYİDİ GEREKİYOR';
   const local = !metro && /(^| )merkez$/i.test(district) ? city : district;
   return local.toLocaleUpperCase('tr') + ' BELEDİYESİ';
 }
@@ -126,7 +128,7 @@ export function classifyRoadAuthority(
   const ref = tags.ref || '';
   const name = tags.name || tags['name:tr'] || '';
   const operator = tags.operator || '';
-  const isMetro = TURKEY_PROVINCES.some(p=>p.isMetropolitan && provinceKey(p.name) === provinceKey(provinceName));
+  const isMetro = metroKeys.has(provinceKey(provinceName));
 
   // 1. KGM (Karayolları Genel Müdürlüğü) Detection:
   // Motorways, Trunks, State highways (D-xxx, O-xx, E-xx), Bridges, KGM operators

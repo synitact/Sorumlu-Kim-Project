@@ -1,4 +1,4 @@
-# Sorumlu Kim? 1.0.0
+# Sorumlu Kim? 1.4.0
 
 ## Yerel kullanım
 
@@ -18,3 +18,5 @@ Hesap gerekmez. Cihazdaki veriler ve oylar diğer tarayıcılarla eşitlenmez. T
 Bu sürümde canlı veritabanı yapılandırılmadı. Bağlantı kapalıyken yalnızca yerel kayıt alınır. `intake.sql` yeni bir Supabase projesinde tek seferlik kurulum içindir. Ön yüz yalnızca VITE_SUPABASE_URL ve VITE_SUPABASE_PUBLISHABLE_KEY derleme değişkenlerini kullanır. Yönetici anahtarı kullanmayın.
 
 Merkezi gönderim ayrı onay gerektirir. Alındı numarası aynı kaydın yeniden gönderilmesini tekilleştirir. Farklı cihazlardan gelen aynı içerik birleştirilmez. İsim alanı, belge bağlantısı, koordinatlar, oylar ve dilekçe bilgileri aktarılmaz. Serbest metin ve yol kimliği aktarılır. Ortak yayın akışı yoktur. Canlı kullanımdan önce istek sınırları, moderasyon, saklama süresi, iletişim kanalı ve silme süreci belirlenmelidir.
+
+[81 ilde yol kontrolü ve sınırlamalar](FIELD.md)
