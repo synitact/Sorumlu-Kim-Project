@@ -25,7 +25,7 @@ import { haptic } from '../utils/haptics';
 interface ComplaintListProps {
   complaints: Complaint[];
   streets: StreetSegment[];
-  onAddComplaint: (newComplaint: Complaint) => void;
+  onAddComplaint: (newComplaint: Complaint) => boolean;
   onVoteComplaint: (complaintId: string, type: 'up' | 'down') => void;
   onSelectStreetAndOpenMap: (streetId: string) => void;
   initialSelectedStreet?: StreetSegment | null;
@@ -73,7 +73,8 @@ export const ComplaintList: React.FC<ComplaintListProps> = ({
     e.preventDefault();
     if (!formTitle.trim() || !formDesc.trim()) return;
 
-    const matchedStreet = streets.find((s) => s.id === formStreetId) || streets[0];
+    const matchedStreet = streets.find((s) => s.id === formStreetId);
+    if (!matchedStreet) return alert('Lütfen geçerli bir yol seçin.');
 
     const newComp: Complaint = {
       id: `comp-${Date.now()}`,
@@ -89,10 +90,11 @@ export const ComplaintList: React.FC<ComplaintListProps> = ({
       date: new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }),
       status: 'beklemede',
       upvotes: 1,
+      userVoted: 'up',
       downvotes: 0,
     };
 
-    onAddComplaint(newComp);
+    if (!onAddComplaint(newComp)) return;
     setShowAddModal(false);
     setFormTitle('');
     setFormDesc('');

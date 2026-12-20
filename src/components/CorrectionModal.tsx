@@ -20,7 +20,7 @@ interface CorrectionModalProps {
   street: StreetSegment;
   onClose: () => void;
   proposals: AuthorityCorrectionProposal[];
-  onAddProposal: (proposal: AuthorityCorrectionProposal) => void;
+  onAddProposal: (proposal: AuthorityCorrectionProposal) => boolean;
   onVoteProposal: (proposalId: string, isFor: boolean) => void;
 }
 
@@ -44,6 +44,7 @@ export const CorrectionModal: React.FC<CorrectionModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!reason.trim()) return;
+    if (proposedAuth === street.authorityType) return alert('Farklı bir kurum seçin.');
 
     const newProp: AuthorityCorrectionProposal = {
       id: `prop-${Date.now()}`,
@@ -60,7 +61,7 @@ export const CorrectionModal: React.FC<CorrectionModalProps> = ({
       status: 'inceleniyor',
     };
 
-    onAddProposal(newProp);
+    if (!onAddProposal(newProp)) return;
     setReason('');
     setDocUrl('');
     confetti({ particleCount: 40, spread: 60, origin: { y: 0.7 } });

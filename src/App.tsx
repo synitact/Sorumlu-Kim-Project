@@ -3,13 +3,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { useRecords, complaint, proposal } from './records';
 import React, { useState, useEffect } from 'react';
 import { 
   MOCK_STREETS, 
   INITIAL_COMPLAINTS, 
   INITIAL_PROPOSALS, 
   AUTHORITIES_META,
-  MOCK_UTILITY_WORKS
 } from './data/mockData';
 import { 
   AuthorityCorrectionProposal, 
@@ -59,38 +59,14 @@ export default function App() {
   const [multiSelectedStreets, setMultiSelectedStreets] = useState<StreetSegment[]>([]);
   const [isMultiSelectMode, setIsMultiSelectMode] = useState<boolean>(false);
 
-  // Complaints State with LocalStorage cache
-  const [complaints, setComplaints] = useState<Complaint[]>(() => {
-    try {
-      const saved = localStorage.getItem('sorumlu_kim_complaints');
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.error(e);
+  const [complaints, setComplaints, complaintsBlocked] = useRecords('sorumlu_kim_complaints', complaint, INITIAL_COMPLAINTS);
+  const [proposals, setProposals, proposalsBlocked] = useRecords('sorumlu_kim_proposals', proposal, INITIAL_PROPOSALS);
+  const utilityWorks: PublicUtilityWork[] = [];
+  useEffect(() => {
+    if (complaintsBlocked || proposalsBlocked) {
+      alert('Bazı yerel kayıtlar okunamadı. Eski verilerin üzerine yazılmayacak. Tarayıcı verilerini silmeyin.');
     }
-    return INITIAL_COMPLAINTS;
-  });
-
-  // Proposals State with LocalStorage cache
-  const [proposals, setProposals] = useState<AuthorityCorrectionProposal[]>(() => {
-    try {
-      const saved = localStorage.getItem('sorumlu_kim_proposals');
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.error(e);
-    }
-    return INITIAL_PROPOSALS;
-  });
-
-  // Public Utility Works State with LocalStorage cache
-  const [utilityWorks, setUtilityWorks] = useState<PublicUtilityWork[]>(() => {
-    try {
-      const saved = localStorage.getItem('sorumlu_kim_utility_works');
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.error(e);
-    }
-    return MOCK_UTILITY_WORKS;
-  });
+  }, [complaintsBlocked, proposalsBlocked]);
 
   // GPS Location & Pin States
   const [userGpsPos, setUserGpsPos] = useState<[number, number] | null>(null);
@@ -153,25 +129,6 @@ export default function App() {
       setSelectedStreet(street);
     }
   };
-
-  // Save to LocalStorage
-  useEffect(() => {
-    try {
-      localStorage.setItem('sorumlu_kim_complaints', JSON.stringify(complaints));
-    } catch (e) {}
-  }, [complaints]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('sorumlu_kim_proposals', JSON.stringify(proposals));
-    } catch (e) {}
-  }, [proposals]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('sorumlu_kim_utility_works', JSON.stringify(utilityWorks));
-    } catch (e) {}
-  }, [utilityWorks]);
 
   // Filtered Streets according to city
   const filteredStreets = streets.filter((s) => {
@@ -253,7 +210,7 @@ export default function App() {
 
   // Add new complaint
   const handleAddComplaint = (newComp: Complaint) => {
-    setComplaints((prev) => [newComp, ...prev]);
+    return setComplaints((prev) => [newComp, ...prev]);
   };
 
   // Vote complaint
@@ -284,7 +241,7 @@ export default function App() {
 
   // Add correction proposal
   const handleAddProposal = (newProp: AuthorityCorrectionProposal) => {
-    setProposals((prev) => [newProp, ...prev]);
+    return setProposals((prev) => [newProp, ...prev]);
   };
 
   // Vote on proposal
