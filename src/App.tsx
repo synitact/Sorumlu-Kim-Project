@@ -21,7 +21,8 @@ import {
   ViewTab,
   PublicUtilityWork
 } from './types';
-import { Navbar } from './components/Navbar';
+import {LocalAdmin} from './components/LocalAdmin';
+import { Navbar,Hub,services } from './components/Navbar';
 import { InteractiveMap } from './components/InteractiveMap';
 import { StreetDetailPanel } from './components/StreetDetailPanel';
 import { ComplaintList } from './components/ComplaintList';
@@ -51,6 +52,17 @@ import {
 
 export default function App() {
   // Navigation & View Tab
+  const [issue,setIssue]=useState(-1);
+  const [compose,setCompose]=useState(false);
+  const [mode,setMode]=useState<'normal'|'authority'|'reports'>('normal');
+  const [favorites,setFavorites]=useState<StreetSegment[]>(()=>{
+    try {const a=JSON.parse(localStorage.getItem('sk_favorites')||'[]');return Array.isArray(a)?a.filter(x=>x?.id&&Array.isArray(x.center)&&Array.isArray(x.coordinates)):[]} catch{return []}
+  });
+  function toggleStar(street:StreetSegment){
+    const a=favorites.some(s=>s.id===street.id)?favorites.filter(s=>s.id!==street.id):[street,...favorites];
+    try{localStorage.setItem('sk_favorites',JSON.stringify(a));setFavorites(a)}catch{alert('Favori kaydedilemedi.')}
+  }
+  const go=(tab:ViewTab)=>{setCompose(false);setCurrentTab(tab)};
   const [currentTab, setCurrentTab] = useState<ViewTab>('harita');
 
   // Streets & Filter States
@@ -84,7 +96,7 @@ export default function App() {
   // Theme (day / night) with persistence
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
-      return (localStorage.getItem('sorumlu_kim_theme') as 'light' | 'dark') || 'light';
+      return (localStorage.getItem('sorumlu_kim_theme') as 'light' | 'dark') || (window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
     } catch {
       return 'light';
     }
@@ -100,22 +112,9 @@ export default function App() {
   // Externally requested map focus (search / onboarding / GPS)
   const [focusLocation, setFocusLocation] = useState<[number, number] | null>(null);
 
-  // First-visit onboarding (ask for location or address)
-  const [showOnboarding, setShowOnboarding] = useState<boolean>(() => {
-    try {
-      return !localStorage.getItem('sorumlu_kim_onboarded');
-    } catch {
-      return true;
-    }
-  });
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
-  const dismissOnboarding = () => {
-    setShowOnboarding(false);
-    try {
-      localStorage.setItem('sorumlu_kim_onboarded', '1');
-    } catch {}
-  };
+
 
   // Center the map on a real location and snap to the road there
   const lookup = React.useRef(0);
@@ -285,11 +284,11 @@ export default function App() {
   };
 
   return (
-    <div className="flex flex-col h-dvh bg-[#F8F9FA] text-[#121212] selection:bg-[#1D4ED8] selection:text-white font-sans">
+    <div className="sk-shell flex flex-col h-dvh bg-[#F8F9FA] text-[#121212] selection:bg-[#1D4ED8] selection:text-white font-sans">
       {/* Top Main Responsive Navbar */}
       <Navbar
         currentTab={currentTab}
-        onSelectTab={setCurrentTab}
+        onSelectTab={go} issue={issue} onIssue={setIssue}
         streets={streets}
         selectedCity={selectedCity}
         onSelectCity={changeCity}
@@ -314,6 +313,8 @@ export default function App() {
 
       {/* Main Viewport Container */}
       <main className="flex-1 flex flex-col relative overflow-hidden min-h-0">
+        {(currentTab==='menu'||currentTab==='rehber')&&<Hub guide={currentTab==='rehber'} issue={issue} setIssue={setIssue} go={go} help={()=>setShowHelp(true)} privacy={()=>setShowPrivacy(true)} starred={favorites} select={s=>{changeCity('ALL');handleAddStreets([s]);setSelectedStreet(s);go('harita')}} city={selectedCity} choose={changeCity} admin={()=>go('admin')}/>}
+        {currentTab==='admin'&&<LocalAdmin roads={streets} complaints={complaints} proposals={proposals} update={rows=>setComplaints(()=>rows)} review={rows=>setProposals(()=>rows)}/>}
         {currentTab === 'harita' && (
           <div className="flex-1 relative w-full h-full bg-[#E9ECEF] overflow-hidden">
             {/* Full Space Map */}
@@ -327,7 +328,7 @@ export default function App() {
                 isMultiSelectMode={isMultiSelectMode}
                 activeAuthorityFilter={activeAuthorityFilter}
                 showActiveWorkOnly={false}
-                showHeatmapOnly={false}
+                mode={mode} changeMode={setMode} onFilter={setActiveAuthorityFilter} onMulti={()=>setIsMultiSelectMode(v=>!v)} showHeatmapOnly={mode==='reports'}
                 customPinPos={customPinPos}
                 onSetCustomPinPos={setCustomPinPos}
                 userGpsPos={userGpsPos}
@@ -341,14 +342,15 @@ export default function App() {
               />
             </div>
 
+            {!selectedStreet && <button className="sk-report" onClick={()=>{if(streets.length){setCompose(true);setCurrentTab('sikayetler')}else setShowHelp(true)}}><MapPin size={19}/> {streets.length?'Bildir':'Yol nasıl seçilir?'}</button>}
             {/* On-Demand Desktop Sliding/Overlay Side Panel (Opens when a street is clicked) */}
             {selectedStreet && (
-              <div className="hidden lg:block absolute top-3 left-3 z-30 w-96 max-h-[calc(100%-24px)] shadow-2xl rounded-2xl border border-neutral-300 overflow-hidden bg-white animate-in slide-in-from-left fade-in duration-300">
+              <div className="hidden lg:block absolute top-[88px] left-5 z-30 w-96 max-h-[calc(100%-102px)] shadow-2xl rounded-2xl border border-neutral-300 overflow-hidden bg-white animate-in slide-in-from-left fade-in duration-300">
                 <StreetDetailPanel
                   street={selectedStreet}
                   onClose={() => setSelectedStreet(null)}
                   onOpenPetition={handleOpenPetition}
-                  onOpenComplaintModal={() => setCurrentTab('sikayetler')}
+                  issue={issue} setIssue={setIssue} starred={favorites.some(s=>s.id===selectedStreet.id)} toggleStar={()=>toggleStar(selectedStreet)} onOpenComplaintModal={()=>{setCompose(true);setCurrentTab('sikayetler')}}
                   onOpenCorrectionModal={(st) => setCorrectionModalStreet(st)}
                   isMultiSelected={multiSelectedStreets.some((s) => s.id === selectedStreet.id)}
                   onToggleMultiSelect={handleToggleMultiSelect}
@@ -361,7 +363,7 @@ export default function App() {
 
             {/* On-Demand Mobile/Tablet Bottom Sheet Drawer (Opens when a street is clicked) */}
             {selectedStreet && (
-              <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 max-h-[80vh] overflow-y-auto bg-white border-t border-neutral-300 shadow-2xl rounded-t-3xl animate-in slide-in-from-bottom duration-300">
+              <div className="lg:hidden fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-40 max-h-[58dvh] overflow-y-auto bg-white border-t border-neutral-300 shadow-2xl rounded-t-3xl animate-in slide-in-from-bottom duration-300">
                 {/* iOS-style grab handle */}
                 <div className="sticky top-0 z-10 flex justify-center pt-2.5 pb-1 bg-white/95 backdrop-blur">
                   <span className="w-10 h-1.5 rounded-full bg-neutral-300"></span>
@@ -370,7 +372,7 @@ export default function App() {
                   street={selectedStreet}
                   onClose={() => setSelectedStreet(null)}
                   onOpenPetition={handleOpenPetition}
-                  onOpenComplaintModal={() => setCurrentTab('sikayetler')}
+                  issue={issue} setIssue={setIssue} starred={favorites.some(s=>s.id===selectedStreet.id)} toggleStar={()=>toggleStar(selectedStreet)} onOpenComplaintModal={()=>{setCompose(true);setCurrentTab('sikayetler')}}
                   onOpenCorrectionModal={(st) => setCorrectionModalStreet(st)}
                   isMultiSelected={multiSelectedStreets.some((s) => s.id === selectedStreet.id)}
                   onToggleMultiSelect={handleToggleMultiSelect}
@@ -410,7 +412,7 @@ export default function App() {
               onAddComplaint={handleAddComplaint}
               onVoteComplaint={handleVoteComplaint}
               onSelectStreetAndOpenMap={handleSelectStreetAndOpenMap}
-              initialSelectedStreet={selectedStreet}
+              initialSelectedStreet={selectedStreet} compose={compose} initialCategory={services[issue]?.[2]}
             />
           </div>
         )}
@@ -433,7 +435,7 @@ export default function App() {
         {currentTab === 'dilekce' && (
           <div className="flex-1 overflow-y-auto bg-[#F8F9FA]">
             {!selectedStreet && !multiSelectedStreets.length ? (
-              <button onClick={() => setCurrentTab('harita')}>Dilekçe için haritadan yol seçin</button>
+              <button className="sk-primary m-6" onClick={() => setCurrentTab('harita')}>Dilekçe için haritadan yol seçin</button>
             ) : <PetitionGenerator
               selectedStreets={
                 multiSelectedStreets.length > 0
@@ -467,23 +469,6 @@ export default function App() {
         )}
       </main>
 
-      {/* Clean Minimalist Footer */}
-      <footer className="h-8 bg-[#121212] text-neutral-400 flex items-center px-4 sm:px-6 justify-between text-[10px] font-mono uppercase tracking-widest shrink-0">
-        <button
-          onClick={() => setShowPrivacy(true)}
-          className="hidden sm:inline hover:text-white transition normal-case"
-        >
-          🔒 Gizlilik & KVKK · Sizi takip etmiyoruz
-        </button>
-        <span className="hidden md:inline text-center">Yol verisi: OpenStreetMap · Kurumlar tahminidir</span>
-        <div className="flex items-center gap-3">
-          <button onClick={() => setShowPrivacy(true)} className="sm:hidden hover:text-white transition normal-case">
-            🔒 Gizlilik
-          </button>
-          <span>2026 © Sorumlu Kim?</span>
-        </div>
-      </footer>
-
       {/* Authority Correction Community Modal */}
       {correctionModalStreet && (
         <CorrectionModal
@@ -505,23 +490,6 @@ export default function App() {
             handleSelectStreetAndOpenMap(streetId);
             setSelectedUtilityWorkModal(null);
           }}
-        />
-      )}
-
-      {/* First-visit onboarding: use my location or type an address */}
-      {showOnboarding && (
-        <Onboarding
-          isGpsLoading={isGpsLoading}
-          onUseGps={() => {
-            handleUseGps();
-            dismissOnboarding();
-          }}
-          onSearchLocation={(place) => {
-            handleFocusLocation(place);
-            dismissOnboarding();
-          }}
-          onClose={dismissOnboarding}
-          onHowItWorks={() => setShowHelp(true)}
         />
       )}
 

@@ -193,4 +193,4 @@ export interface PetitionFormData {
   referenceNo: string;
 }
 
-export type ViewTab = 'harita' | 'sikayetler' | 'isi_haritasi' | 'dilekce' | 'istatistikler' | 'kamu_calismalari';
+export type ViewTab = 'rehber'|'menu'|'admin'| 'harita' | 'sikayetler' | 'isi_haritasi' | 'dilekce' | 'istatistikler' | 'kamu_calismalari';

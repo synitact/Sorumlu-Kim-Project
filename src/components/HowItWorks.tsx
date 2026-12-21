@@ -16,13 +16,13 @@ const steps = [
     icon: Building2,
     color: '#047857',
     title: 'Kim sorumlu, öğren',
-    desc: 'O yolun bakım-onarımından hangi kurumun sorumlu olduğunu gör: Büyükşehir, İlçe Belediyesi, KGM ya da İl Özel İdare — iletişim ve yasal dayanağıyla.',
+    desc: 'Yol kartında tahmini sorumlu kurumu inceleyin. Konuyu seçip ilgili birimi kurumdan teyit edin.',
   },
   {
     icon: FileText,
     color: '#C2410C',
-    title: 'Dilekçe oluştur',
-    desc: '3 adımda resmi dilekçeni hazırla, PDF olarak indir veya tek tuşla CİMER’e gönder. İstersen bilgiyi paylaş.',
+    title: 'Bildirim veya dilekçe oluştur',
+    desc: 'Bildir ile giriş yapmadan bu cihaza kayıt ekleyebilirsiniz. Resmî başvuru için dilekçeyi indirip ilgili kuruma iletin.',
   },
 ];
 

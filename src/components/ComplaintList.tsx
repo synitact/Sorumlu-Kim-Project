@@ -25,6 +25,7 @@ import confetti from 'canvas-confetti';
 import { haptic } from '../utils/haptics';
 
 interface ComplaintListProps {
+  compose?:boolean; initialCategory?:ComplaintCategory;
   complaints: Complaint[];
   streets: StreetSegment[];
   onAddComplaint: (newComplaint: Complaint) => boolean;
@@ -39,18 +40,18 @@ export const ComplaintList: React.FC<ComplaintListProps> = ({
   onAddComplaint,
   onVoteComplaint,
   onSelectStreetAndOpenMap,
-  initialSelectedStreet,
+  initialSelectedStreet,compose=false,initialCategory,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<ComplaintCategory | 'ALL'>('ALL');
   const [selectedStatus, setSelectedStatus] = useState<ComplaintStatus | 'ALL'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
-  const [showAddModal, setShowAddModal] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(compose);
 
   // New Complaint Form State
   const [formStreetId, setFormStreetId] = useState<string>(
     initialSelectedStreet ? initialSelectedStreet.id : ''
   );
-  const [formCategory, setFormCategory] = useState<ComplaintCategory>('asfalt_cukur');
+  const [formCategory, setFormCategory] = useState<ComplaintCategory>(initialCategory||'asfalt_cukur');
   const [formTitle, setFormTitle] = useState('');
   const [formDesc, setFormDesc] = useState('');
   const [anonymous,setAnonymous] = useState(true);
@@ -116,7 +117,7 @@ export const ComplaintList: React.FC<ComplaintListProps> = ({
         <div>
           <h1 className="text-lg sm:text-xl font-black text-[#121212] tracking-tight uppercase flex items-center gap-2">
             <MessageSquare className="w-5 h-5 text-[#1D4ED8]" />
-            <span>Şikayet, Bildirim ve Yurttaş Yorumları</span>
+            <span>Bildirimlerim</span>
           </h1>
           <p className="text-xs text-neutral-600 mt-0.5">
             Kayıtlar önce bu tarayıcıda saklanır. Proje ekibine gönderim isteğe bağlıdır. Kurumlara iletilmez. Yeni kayıt için önce haritada bir yol seçin.
@@ -128,7 +129,7 @@ export const ComplaintList: React.FC<ComplaintListProps> = ({
           className="bg-[#121212] hover:bg-neutral-800 text-white font-bold py-2 px-4 text-xs flex items-center justify-center gap-2 shadow-xs transition self-start md:self-auto uppercase tracking-tight"
         >
           <Plus className="w-4 h-4 text-white" />
-          <span>Yeni Şikayet / Bildirim Ekle</span>
+          <span>Yeni bildirim</span>
         </button>
       </div>
 
@@ -369,7 +370,7 @@ export const ComplaintList: React.FC<ComplaintListProps> = ({
             <div className="flex items-center justify-between border-b border-neutral-200 pb-2.5">
               <h2 className="font-black text-sm text-[#121212] uppercase tracking-tight flex items-center gap-2">
                 <Plus className="w-4 h-4 text-[#1D4ED8]" />
-                <span>Yeni Yol & Cadde Şikayeti Bildir</span>
+                <span>Yeni bildirim</span>
               </h2>
               <button
                 onClick={() => setShowAddModal(false)}

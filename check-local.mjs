@@ -61,7 +61,7 @@ try {
       },ticket);
       await page.goto(url);
       const click=text=>page.getByText(text,{exact:true}).filter({visible:true}).first().click();
-      await click('Şikayetler');
+      await click('Bildirimler');
       assert.equal(attempts,channel==='chrome'?0:2);
       await click('Proje ekibine adsız gönder');
       if(channel==='chrome'){
@@ -71,7 +71,7 @@ try {
       }
       await page.getByText(ticket,{exact:false}).waitFor();
       await page.reload();
-      await click('Şikayetler');
+      await click('Bildirimler');
       await page.getByText(ticket,{exact:false}).waitFor();
       console.log(channel,'receipt persisted');
     } finally {await browser.close()}

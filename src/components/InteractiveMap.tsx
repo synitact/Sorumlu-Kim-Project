@@ -40,6 +40,7 @@ try {
 interface InteractiveMapProps {
   streets: StreetSegment[];
   selectedStreet: StreetSegment | null;
+  mode:"normal"|"authority"|"reports"; changeMode:(m:"normal"|"authority"|"reports")=>void; onFilter:(a:AuthorityType|"ALL")=>void; onMulti:()=>void;
   onSelectStreet: (street: StreetSegment | null) => void;
   multiSelectedStreets: StreetSegment[];
   onToggleMultiSelectStreet: (street: StreetSegment) => void;
@@ -63,7 +64,7 @@ interface InteractiveMapProps {
 }
 
 export const InteractiveMap: React.FC<InteractiveMapProps> = ({
-  streets,
+  mode,changeMode,onFilter,onMulti, streets,
   selectedStreet,
   onSelectStreet,
   multiSelectedStreets,
@@ -150,7 +151,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     // Only scan if zoom is sufficiently close (>= 13) or forced
     if (zoom < 13 && forced) { map.setZoom(15); return; }
     if (zoom < 13) {
-      setLiveScanMessage('Tüm yolları net boyamak için haritayı biraz daha yakınlaştırın (Zoom ≥ 13).');
+      setLiveScanMessage('Yolları yüklemek için haritayı yakınlaştırın.');
       return;
     }
 
@@ -203,7 +204,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     } catch (e) {
       if (controller.signal.aborted) return;
       const paths=await early;
-      if(!controller.signal.aborted) setLiveScanMessage(paths.length?'Önizleme · Yol bilgisi için çizgiye dokunun.':'Yol verisi alınamadı. Tekrar deneyin.');
+      if(!controller.signal.aborted) setLiveScanMessage(paths.length?'Yol bilgisi için haritada bir yola dokunun.':'Yol verisi alınamadı. Tekrar deneyin.');
     } finally {
       if (controller.signal.aborted) return;
       setIsScanningRoads(false);
@@ -317,7 +318,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             if (onPinLocationChange) {
               onPinLocationChange(lat, lng, snappedRoad);
             }
-            setLiveScanMessage(`✓ "${snappedRoad.name}" tespit edildi ve haritaya boyandı.`);
+            setLiveScanMessage(`✓ "${snappedRoad.name}" seçildi.`);
           }
         } catch (err) {
           console.error(err);
@@ -536,7 +537,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       if (showActiveWorkOnly && street.status === 'normal') {
         return false;
       }
-      if (showHeatmapOnly && street.chronicScore < 50) {
+      if (showHeatmapOnly && !street.complaintsCount) {
         return false;
       }
       return true;
@@ -544,7 +545,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
     visibleRoads.current=filtered;
     let previewCount=0;
-    if (!showHeatmapOnly && !showActiveWorkOnly) {
+    if (mode==="authority" && !showActiveWorkOnly) {
       const bounds=mapInstanceRef.current.getBounds();
       for(const item of preview){
         if(activeAuthorityFilter!=='ALL' && item.authorityType!==activeAuthorityFilter)continue;
@@ -564,10 +565,11 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       const isMultiSelected = multiSelectedStreets.some((s) => s.id === street.id);
       const authorityMeta = AUTHORITIES_META[street.authorityType] || AUTHORITIES_META.BUYUKSEHIR;
 
+      if(mode==="normal"&&!isSelected&&!isMultiSelected)return;
       // Draw Heatmap circle if applicable
       if (showHeatmapOnly || street.chronicScore >= 70) {
-        const radius = Math.max(250, street.chronicScore * 10);
-        const opacity = street.chronicScore / 130;
+        const radius = Math.min(180,40+street.complaintsCount*15);
+        const opacity = 0.32;
         const circle = L.circle(street.center, {
           radius: radius,
           color: '#ef4444',
@@ -696,7 +698,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     onSelectStreet,
     onToggleMultiSelectStreet,
     currentZoom,
-    preview, viewportVersion,
+    preview, viewportVersion,mode,
   ]);
 
   // RENDER REAL-TIME UTILITY WORKS LAYER
@@ -851,9 +853,9 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       />
 
       {/* Floating Top Left Controls: Compact, Sleek Bar */}
-      <div className="absolute top-3 left-3 z-20 flex flex-col gap-2 max-w-[calc(100%-70px)]">
+      <div className="sk-mapbar">
         <div className="flex flex-wrap items-center gap-1.5 bg-white/95 backdrop-blur-xs p-1.5 rounded-xl border border-neutral-300 shadow-md">
-          {/* 81 Provinces Selector */}
+          <select aria-label="Harita görünümü" value={mode} onChange={e=>{onFilter("ALL");changeMode(e.target.value as typeof mode)}}><option value="normal">Standart</option><option value="authority">Kurumlar</option><option value="reports">Bildirimler</option></select>
           <div className="flex items-center text-xs font-mono">
             <Globe className="w-3.5 h-3.5 text-[#1D4ED8] ml-1.5 mr-1" />
             <select
@@ -862,7 +864,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               className="bg-transparent py-1 pr-2 text-xs font-bold font-mono text-[#121212] focus:outline-none cursor-pointer max-w-[92px] sm:max-w-[150px] truncate"
               title="Şehir Seçimi"
             >
-              <option value="ALL">🇹🇷 Tüm Türkiye</option>
+              <option value="ALL">Tüm iller</option>
               {TURKEY_PROVINCES.map((p) => (
                 <option key={p.code} value={p.name}>
                   {p.code} - {p.name} {p.isMetropolitan ? '★' : ''}
@@ -880,9 +882,9 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             className="bg-[#121212] hover:bg-neutral-800 text-white px-2.5 py-1 text-xs font-mono font-bold flex items-center gap-1.5 transition shadow-xs"
             title="Harita merkezindeki adlandırılmış yolları yükle"
           >
-            <RefreshCw className={`w-3 h-3 text-amber-400 ${isScanningRoads ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">{preview.length?'Önizleme':isScanningRoads ? 'Yükleniyor…' : 'Yolları Boya'}</span>
-            <span className="bg-amber-400 text-black px-1 py-0.2 text-[10px] font-bold">
+            <RefreshCw className={`w-4 h-4 text-white ${isScanningRoads ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">{isScanningRoads ? 'Yükleniyor…' : 'Yolları yükle'}</span>
+            <span className="bg-blue-700 text-white rounded px-1 text-[10px] font-bold">
               {paintedRoadCount}
             </span>
           </button>
@@ -913,23 +915,9 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                   </button>
                 </div>
 
-                {/* Utility Works Layer Switch */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-xs font-medium">
-                    <Wrench className="w-3.5 h-3.5 text-[#C2410C]" />
-                    <span>Altyapı Kazı Katmanı</span>
-                  </div>
-                  <button
-                    onClick={() => onToggleUtilityWorksLayer && onToggleUtilityWorksLayer(!showUtilityWorksLayer)}
-                    className={`px-2 py-0.5 text-[10px] font-mono font-bold uppercase transition ${
-                      showUtilityWorksLayer ? 'bg-[#C2410C] text-white' : 'bg-neutral-200 text-neutral-600'
-                    }`}
-                  >
-                    {showUtilityWorksLayer ? 'AÇIK' : 'KAPALI'}
-                  </button>
-                </div>
-
-                {/* Map Base Tile Style */}
+                <label><input type="checkbox" checked={isMultiSelectMode} onChange={()=>{if(!isMultiSelectMode)changeMode("authority");onMulti()}}/> Birden fazla yol seç</label>
+<select aria-label="Kurum filtresi" value={activeAuthorityFilter} onChange={e=>{changeMode("authority");onFilter(e.target.value as AuthorityType|"ALL")}}><option value="ALL">Tüm kurumlar</option>{Object.entries(AUTHORITIES_META).map(([k,v])=><option key={k} value={k}>{v.name}</option>)}</select>
+{/* Map Base Tile Style */}
                 <div className="space-y-1">
                   <div className="text-[10px] font-mono text-neutral-500 uppercase font-bold">Harita Tabanı</div>
                   <div className="grid grid-cols-3 gap-1">
@@ -968,6 +956,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         </div>
 
         {/* Live Notification / Scanner Progress Toast (Subtle) */}
+        {mode==="reports"&&!shown&&<p className="bg-white p-2 rounded-xl text-xs">Yüklü yollarda bildirim yok.</p>}
         {liveScanMessage && (
           <div className="bg-[#121212]/95 text-white border border-neutral-700 px-3 py-1.5 text-xs font-mono flex items-center gap-2 shadow-lg max-w-sm">
             {isScanningRoads ? (
@@ -1005,7 +994,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       </div>
 
       {/* Floating Map Controls (Right Side) */}
-      <div className="absolute top-3 right-3 z-20 flex flex-col gap-1 shadow-md">
+      <div className="absolute top-[44%] right-3 z-20 flex flex-col gap-1 shadow-md">
         <div className="bg-white rounded-xl border border-neutral-300 overflow-hidden flex flex-col">
           <button
             onClick={handleZoomIn}
@@ -1032,7 +1021,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       </div>
 
       {/* Floating Bottom Left: On-Demand Legend Trigger & Expanded Card */}
-      <div className="absolute bottom-3 left-3 z-20">
+      <div hidden={mode!=="authority"||!!selectedStreet} className="absolute bottom-6 left-3 z-20">
         {!isLegendOpen ? (
           <button
             onClick={() => setIsLegendOpen(true)}
@@ -1045,7 +1034,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               <span className="w-2.5 h-2.5 rounded-full bg-[#C2410C]"></span>
               <span className="w-2.5 h-2.5 rounded-full bg-[#6B21A8]"></span>
             </div>
-            <span>Renk Rehberi / Lejant</span>
+            <span>Renkler</span>
           </button>
         ) : (
           <div className="bg-white rounded-xl border border-neutral-300 p-3 shadow-2xl text-xs max-w-xs sm:max-w-md space-y-2 animate-in fade-in zoom-in-95 duration-150">
