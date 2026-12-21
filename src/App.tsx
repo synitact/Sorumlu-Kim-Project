@@ -119,10 +119,20 @@ export default function App() {
 
   // Center the map on a real location and snap to the road there
   const lookup = React.useRef(0);
+  const changeCity = (city:string) => {
+    lookup.current++;
+    setSelectedCity(city);
+    setSelectedStreet(null);
+    setFocusLocation(null);
+    setCustomPinPos(null);
+    setUserGpsPos(null);
+  };
   const handleFocusLocation = async (place: GeoPlace) => {
     setCurrentTab('harita');
     const request = ++lookup.current;
     setSelectedStreet(null);
+    setSelectedCity('ALL');
+    setActiveAuthorityFilter('ALL');
     setFocusLocation([place.lat, place.lng]);
     setCustomPinPos([place.lat, place.lng]);
     let street: StreetSegment | null = null;
@@ -178,6 +188,8 @@ export default function App() {
       (pos) => {
         setIsGpsLoading(false);
         const { latitude, longitude } = pos.coords;
+        setSelectedCity('ALL');
+        setFocusLocation(null);
         setUserGpsPos([latitude, longitude]);
         setCustomPinPos([latitude, longitude]);
         setCurrentTab('harita');
@@ -280,7 +292,7 @@ export default function App() {
         onSelectTab={setCurrentTab}
         streets={streets}
         selectedCity={selectedCity}
-        onSelectCity={setSelectedCity}
+        onSelectCity={changeCity}
         activeAuthorityFilter={activeAuthorityFilter}
         onSelectAuthorityFilter={setActiveAuthorityFilter}
         onSelectStreet={(street) => {
@@ -323,26 +335,11 @@ export default function App() {
                 onSelectUtilityWork={(work) => setSelectedUtilityWorkModal(work)}
                 onAddStreets={handleAddStreets}
                 selectedCity={selectedCity}
-                onSelectCity={setSelectedCity}
+                onSelectCity={changeCity}
                 theme={theme}
                 focusLocation={focusLocation}
               />
             </div>
-
-            {/* Temiz harita ipucu: hiçbir seçim yokken yol görünmez, kullanıcıyı yönlendir */}
-            {!selectedStreet &&
-              multiSelectedStreets.length === 0 &&
-              activeAuthorityFilter === 'ALL' &&
-              selectedCity === 'ALL' && (
-                <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none px-4 w-full flex justify-center">
-                  <div className="pointer-events-auto flex items-center gap-2 bg-white/90 dark:bg-[#171A21]/90 backdrop-blur border border-neutral-300 shadow-xs rounded-full px-3.5 py-2 max-w-[92%] sk-fade-in">
-                    <MapPin className="w-4 h-4 text-[#1D4ED8] shrink-0" />
-                    <span className="text-xs font-medium text-neutral-700 leading-snug">
-                      Haritada bir yola dokunun ya da üstten kurum / şehir seçin — sorumlu idare görünsün
-                    </span>
-                  </div>
-                </div>
-              )}
 
             {/* On-Demand Desktop Sliding/Overlay Side Panel (Opens when a street is clicked) */}
             {selectedStreet && (
@@ -478,7 +475,7 @@ export default function App() {
         >
           🔒 Gizlilik & KVKK · Sizi takip etmiyoruz
         </button>
-        <span className="hidden md:inline text-center">Veri: T.C. Belediyeler & KGM Envanteri</span>
+        <span className="hidden md:inline text-center">Yol verisi: OpenStreetMap · Kurumlar tahminidir</span>
         <div className="flex items-center gap-3">
           <button onClick={() => setShowPrivacy(true)} className="sm:hidden hover:text-white transition normal-case">
             🔒 Gizlilik

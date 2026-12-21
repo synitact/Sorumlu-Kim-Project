@@ -19,14 +19,25 @@ export function withMetrics(roads:StreetSegment[], complaints:Complaint[], propo
   });
 }
 
-export function nearbyRoad(roads:StreetSegment[], lat:number, lon:number) {
-  let best:StreetSegment|null = null;
-  let limit = 100;
-  for (const road of roads) {
-    for (const [y,x] of road.coordinates) {
-      const meters = 111320 * Math.hypot(y-lat,(x-lon)*Math.cos(lat*Math.PI/180));
-      if (meters < limit) { limit = meters; best = road; }
+// Distance to the closest point on each line, including long segments between nodes.
+export function nearestSegment(roads:StreetSegment[],lat:number,lon:number) {
+  const xScale=111320*Math.cos(lat*Math.PI/180);
+  let match:{street:StreetSegment,distance:number}|null=null;
+  for(const street of roads){
+    const pts=street.coordinates;
+    for(let i=0;i<pts.length;i++){
+      const [y,x]=pts[i], [b,a]=pts[i+1]??pts[i];
+      const px=(x-lon)*xScale, py=(y-lat)*111320;
+      const dx=(a-x)*xScale, dy=(b-y)*111320;
+      const t=Math.max(0,Math.min(1,-(px*dx+py*dy)/(dx*dx+dy*dy||1)));
+      const distance=Math.hypot(px+t*dx,py+t*dy);
+      if(!match||distance<match.distance) match={street,distance};
     }
   }
-  return best;
+  return match;
+}
+
+export function nearbyRoad(roads:StreetSegment[],lat:number,lon:number) {
+  const match=nearestSegment(roads,lat,lon);
+  return match && match.distance<100 ? match.street : null;
 }

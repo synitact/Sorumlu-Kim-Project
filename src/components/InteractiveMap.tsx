@@ -1,3 +1,5 @@
+import {previewRoads,type RoadPreview} from '../services/roadPreview';
+import {nearestSegment} from '../metrics';
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import * as L from 'leaflet';
 import { AUTHORITIES_META, UTILITY_CATEGORIES_META, SEVERITY_BADGES_META } from '../data/mockData';
@@ -98,10 +100,10 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const tileLayerRef = useRef<L.TileLayer | null>(null);
 
   // States
-  const [mapStyle, setMapStyle] = useState<'light' | 'osm' | 'dark'>(theme === 'dark' ? 'dark' : 'light');
+  const [mapStyle, setMapStyle] = useState<'light' | 'osm' | 'dark'>(theme === 'dark' ? 'dark' : 'osm');
   // Keep the basemap in sync with the app day/night theme
   useEffect(() => {
-    setMapStyle(theme === 'dark' ? 'dark' : 'light');
+    setMapStyle(theme === 'dark' ? 'dark' : 'osm');
   }, [theme]);
   const [selectedUtilityCategory, setSelectedUtilityCategory] = useState<UtilityWorkCategory | 'ALL'>('ALL');
   const [roadTypeFilter, setRoadTypeFilter] = useState<RoadType | 'ALL'>('ALL');
@@ -124,30 +126,19 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   // Tile layer configs — all keyless / no API token required
   const tileUrls = {
     light: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-    osm: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    osm: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     dark: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
   };
 
   // Helper to find nearest street segment
-  const findNearestStreet = useCallback((lat: number, lng: number): { street: StreetSegment; distance: number } | null => {
-    if (streets.length === 0) return null;
-    let closest: StreetSegment | null = null;
-    let minDistance = Infinity;
-
-    for (const street of streets) {
-      for (const pt of street.coordinates) {
-        const d = Math.sqrt(Math.pow(pt[0] - lat, 2) + Math.pow(pt[1] - lng, 2));
-        if (d < minDistance) {
-          minDistance = d;
-          closest = street;
-        }
-      }
-    }
-
-    if (!closest) return null;
-    const distanceMeters = Math.round(minDistance * 111000);
-    return { street: closest, distance: distanceMeters };
-  }, [streets]);
+  const visibleRoads = useRef(streets);
+  const scanner = useRef<AbortController | null>(null);
+  const clickSeq = useRef(0);
+  const [viewportVersion,setViewportVersion]=useState(0);
+  const [preview,setPreview] = useState<RoadPreview[]>([]);
+  const [shown,setShown] = useState(0);
+  const findNearestStreet = useCallback((lat:number,lng:number) =>
+    nearestSegment(visibleRoads.current,lat,lng),[]);
 
   // Scan and fetch live roads for the current map view
   const scanCurrentBounds = useCallback(async (forced: boolean = false) => {
@@ -157,16 +148,20 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     setCurrentZoom(zoom);
 
     // Only scan if zoom is sufficiently close (>= 13) or forced
-    if (zoom < 13 && !forced) {
+    if (zoom < 13 && forced) { map.setZoom(15); return; }
+    if (zoom < 13) {
       setLiveScanMessage('Tüm yolları net boyamak için haritayı biraz daha yakınlaştırın (Zoom ≥ 13).');
       return;
     }
 
+    scanner.current?.abort();
+    const controller=new AbortController();
+    scanner.current=controller;
     const bounds = map.getBounds();
-    const south = bounds.getSouth();
-    const west = bounds.getWest();
-    const north = bounds.getNorth();
-    const east = bounds.getEast();
+    const south = Math.max(bounds.getSouth(),map.getCenter().lat-0.009);
+    const west = Math.max(bounds.getWest(),map.getCenter().lng-0.012);
+    const north = Math.min(bounds.getNorth(),map.getCenter().lat+0.009);
+    const east = Math.min(bounds.getEast(),map.getCenter().lng+0.012);
 
     // Check roughly which province the center belongs to
     const center = map.getCenter();
@@ -182,30 +177,38 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     setActiveProvinceName(closestProvince.name);
 
     setIsScanningRoads(true);
-    setLiveScanMessage(`${closestProvince.name} bölgesindeki tüm cadde ve sokaklar taranıp boyanıyor...`);
+    setLiveScanMessage(`Merkezdeki yollar yükleniyor…`);
 
+    const early=previewRoads(south,west,north,east,closestProvince.name,controller.signal);
+    early.then(paths=>{if(!controller.signal.aborted && scanner.current===controller && !done)setPreview(paths);});
+    let done=false;
     try {
       const fetched = await fetchLiveRoadsFromOverpass(
         south,
         west,
         north,
         east,
-        closestProvince.name
+        closestProvince.name, undefined, controller.signal
       );
+      if (controller.signal.aborted) return;
 
       if (fetched.length > 0 && onAddStreets) {
+        done=true;
+        setPreview([]);
         onAddStreets(fetched);
         setLiveScanMessage(`✓ Bu alanda ${fetched.length} yol kesimi bulundu. Kurumlar tahminidir.`);
       } else {
         setLiveScanMessage(`Bu taramada yol bulunamadı.`);
       }
     } catch (e) {
-      console.warn('Scan error:', e);
-      setLiveScanMessage('Yol verisi alınamadı. Önceden yüklenen yollar korunuyor.');
+      if (controller.signal.aborted) return;
+      const paths=await early;
+      if(!controller.signal.aborted) setLiveScanMessage(paths.length?'Önizleme · Yol bilgisi için çizgiye dokunun.':'Yol verisi alınamadı. Tekrar deneyin.');
     } finally {
+      if (controller.signal.aborted) return;
       setIsScanningRoads(false);
       setTimeout(() => {
-        setLiveScanMessage(null);
+        if (scanner.current===controller) setLiveScanMessage(null);
       }, 5000);
     }
   }, [onAddStreets]);
@@ -223,9 +226,9 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     const initialCenter: [number, number] = [41.0250, 28.9850]; // Istanbul / Turkey view
     const map = L.map(container, {
       center: initialCenter,
-      zoom: 12,
+      zoom: 15,
       zoomControl: false,
-      attributionControl: false,
+      attributionControl: true,
     });
 
     const tileLayer = L.tileLayer(tileUrls[mapStyle], {
@@ -233,7 +236,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       // ArcGIS Gray tabanı z16'da biter; üstüne çıkınca "map data yok" yerine
       // mevcut en yakın tile büyütülerek gösterilsin (OSM ise 19'a kadar var).
       maxNativeZoom: mapStyle === 'osm' ? 19 : 16,
-      subdomains: 'abcd',
+      attribution: '© OpenStreetMap contributors',
     }).addTo(map);
 
     tileLayerRef.current = tileLayer;
@@ -251,12 +254,20 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       setMapCenterCoords(`${center.lat.toFixed(4)}° K, ${center.lng.toFixed(4)}° D`);
     });
 
+    map.on('movestart',()=>{
+      clearTimeout(scanTimeoutRef.current);
+      scanner.current?.abort();
+      setPreview([]);
+      setIsScanningRoads(false);
+      setLiveScanMessage(null);
+    });
     map.on('moveend', () => {
+      setViewportVersion(v=>v+1);
       if (autoScanEnabled) {
         if (scanTimeoutRef.current) clearTimeout(scanTimeoutRef.current);
         scanTimeoutRef.current = setTimeout(() => {
           scanCurrentBounds(false);
-        }, 1200);
+        }, 550);
       }
     });
 
@@ -266,12 +277,13 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
     // Map click: smart road snapper and draggable query pin
     map.on('click', async (e: L.LeafletMouseEvent) => {
+      const seq=++clickSeq.current;
       const { lat, lng } = e.latlng;
       onSetCustomPinPos([lat, lng]);
 
       // Check if clicked near an existing street
       const match = findNearestStreet(lat, lng);
-      if (match && match.distance <= 120) {
+      if (match && match.distance <= 35) {
         setNearestStreetNotification({
           street: match.street,
           distanceMeters: match.distance,
@@ -287,6 +299,12 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         
         try {
           const snappedRoad = await fetchRoadAtLocation(lat, lng);
+          if (seq!==clickSeq.current) return;
+          if (!snappedRoad) {
+            onSelectStreet(null);
+            setNearestStreetNotification(null);
+            setLiveScanMessage('Yol bulunamadı. Yakınlaştırıp yolun üzerine dokunun.');
+          }
           if (snappedRoad) {
             if (onAddStreets) {
               onAddStreets([snappedRoad]);
@@ -305,12 +323,13 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           console.error(err);
         } finally {
           setIsScanningRoads(false);
-          setTimeout(() => setLiveScanMessage(null), 4000);
+          setTimeout(() => { if(seq===clickSeq.current) setLiveScanMessage(null); }, 4000);
         }
       }
     });
 
     mapInstanceRef.current = map;
+    scanTimeoutRef.current=setTimeout(()=>scanCurrentBounds(false),650);
 
     // Trigger size invalidation to ensure tiles and canvas render smoothly
     const t1 = setTimeout(() => map.invalidateSize(), 50);
@@ -329,6 +348,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     }
 
     return () => {
+      scanner.current?.abort();
+      clickSeq.current++;
       clearTimeout(t1);
       clearTimeout(t2);
       clearTimeout(t3);
@@ -353,23 +374,28 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   // Update tile style
   useEffect(() => {
     if (!mapInstanceRef.current || !tileLayerRef.current) return;
+    const layer = tileLayerRef.current;
+    const attrib = mapInstanceRef.current.attributionControl;
+    attrib.removeAttribution(layer.options.attribution || '');
+    layer.options.attribution = mapStyle === 'osm' ? '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>' : 'Esri · © OpenStreetMap';
+    attrib.addAttribution(layer.options.attribution);
     tileLayerRef.current.options.maxNativeZoom = mapStyle === 'osm' ? 19 : 16;
     tileLayerRef.current.setUrl(tileUrls[mapStyle]);
   }, [mapStyle]);
 
   // Handle Province / City changes (Pan to Province)
   useEffect(() => {
-    if (!mapInstanceRef.current || selectedCity === 'ALL') return;
+    if (!mapInstanceRef.current) return;
+    clickSeq.current++;
+    setNearestStreetNotification(null);
+    if (selectedCity === 'ALL') return;
     const prov = TURKEY_PROVINCES.find((p) => p.name.toLowerCase() === selectedCity.toLowerCase());
     if (prov) {
-      mapInstanceRef.current.flyTo(prov.center, prov.zoom, { duration: 1.2 });
+      mapInstanceRef.current.flyTo(prov.center, Math.max(prov.zoom,15), { duration: 1.2 });
       setActiveProvinceName(prov.name);
-      // Trigger scan in new province
-      setTimeout(() => {
-        scanCurrentBounds(true);
-      }, 1400);
+
     }
-  }, [selectedCity, scanCurrentBounds]);
+  }, [selectedCity]);
 
   // Handle GPS location marker
   useEffect(() => {
@@ -434,7 +460,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           onSetCustomPinPos([newPos.lat, newPos.lng]);
           
           const match = findNearestStreet(newPos.lat, newPos.lng);
-          if (match && match.distance <= 150) {
+          if (match && match.distance <= 35) {
             setNearestStreetNotification({
               street: match.street,
               distanceMeters: match.distance,
@@ -480,7 +506,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         duration: 0.8,
       });
     }
-  }, [selectedStreet]);
+  }, [selectedStreet?.id]);
 
   // RENDER ALL ROADS WITH PROPER CASING AND VIBRANT AUTHORITY COLORS
   useEffect(() => {
@@ -497,22 +523,10 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     markersGroupRef.current.clearLayers();
     heatmapGroupRef.current.clearLayers();
 
-    // İlk açılışta harita temiz kalsın: kullanıcı bir kurum/şehir/yol tipi
-    // seçmeden, bir mod (çalışma / ısı haritası) açmadan ya da bir yol
-    // seçmeden sorumluluk çizgilerini çizme. "Seçince o şık görünür."
-    const hasActiveSelection =
-      activeAuthorityFilter !== 'ALL' ||
-      roadTypeFilter !== 'ALL' ||
-      (!!selectedCity && selectedCity !== 'ALL') ||
-      showActiveWorkOnly ||
-      showHeatmapOnly ||
-      !!selectedStreet ||
-      multiSelectedStreets.length > 0;
-
-    if (!hasActiveSelection) return;
-
     // Filter streets by authority and road type
+    const view = mapInstanceRef.current.getBounds();
     const filtered = streets.filter((street) => {
+      if(!view.intersects(L.latLngBounds(street.coordinates))) return false;
       if (activeAuthorityFilter !== 'ALL' && street.authorityType !== activeAuthorityFilter) {
         return false;
       }
@@ -528,6 +542,23 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       return true;
     });
 
+    visibleRoads.current=filtered;
+    let previewCount=0;
+    if (!showHeatmapOnly && !showActiveWorkOnly) {
+      const bounds=mapInstanceRef.current.getBounds();
+      for(const item of preview){
+        if(activeAuthorityFilter!=='ALL' && item.authorityType!==activeAuthorityFilter)continue;
+        if(roadTypeFilter!=='ALL' && item.roadType!==roadTypeFilter)continue;
+        const path=L.polyline(item.coordinates,{
+          color:AUTHORITIES_META[item.authorityType].color,weight:currentZoom>15?4:2.5,
+          opacity:0.57, interactive:false
+        });
+        if(!bounds.intersects(path.getBounds()))continue;
+        polylineCasingsGroupRef.current.addLayer(path);
+        previewCount++;
+      }
+    }
+    setShown(filtered.length+previewCount);
     filtered.forEach((street) => {
       const isSelected = selectedStreet?.id === street.id;
       const isMultiSelected = multiSelectedStreets.some((s) => s.id === street.id);
@@ -567,15 +598,16 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         currentZoom >= 11 ? 0.6 :
         currentZoom >= 9 ? 0.4 :
         currentZoom >= 7 ? 0.28 : 0.18;
-      baseWeight = Math.max(1.5, baseWeight * zoomScale);
+      baseWeight = Math.max(1.5, baseWeight * zoomScale * 0.72);
 
       const activeWeight = isSelected ? baseWeight + 4 : isMultiSelected ? baseWeight + 3 : baseWeight;
       const lineColor = isMultiSelected ? '#f59e0b' : isSelected ? '#111827' : authorityMeta.color;
 
       // 1. Draw Outer Casing (Border outline) for crisp visual separation over any tile
       const casingPolyline = L.polyline(street.coordinates, {
+        interactive:false,
         color: isSelected ? '#fbbf24' : '#ffffff',
-        weight: activeWeight + 3,
+        weight: activeWeight + 1.5,
         opacity: isSelected ? 0.95 : 0.75,
         lineCap: 'round',
         lineJoin: 'round',
@@ -584,9 +616,10 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
       // 2. Draw Main Colored Line
       const polyline = L.polyline(street.coordinates, {
+        bubblingMouseEvents:false,
         color: lineColor,
         weight: activeWeight,
-        opacity: isSelected || isMultiSelected ? 1 : 0.9,
+        opacity: isSelected || isMultiSelected ? 1 : 0.68,
         dashArray: isMultiSelected ? '8, 6' : undefined,
         lineCap: 'round',
         lineJoin: 'round',
@@ -608,6 +641,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       });
 
       polyline.on('click', () => {
+        clickSeq.current++;
+        setNearestStreetNotification(null);
         if (isMultiSelectMode) {
           onToggleMultiSelectStreet(street);
         } else {
@@ -615,60 +650,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         }
       });
 
-      // Interactive Popup on line
-      const popupContent = document.createElement('div');
-      popupContent.className = 'p-3 text-[#121212] max-w-[290px] bg-white font-sans';
-      popupContent.innerHTML = `
-        <div class="flex items-center gap-1.5 mb-1.5">
-          <span class="inline-block w-2.5 h-2.5 rounded-full" style="background-color: ${authorityMeta.color}"></span>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-neutral-600 font-mono">${authorityMeta.shortName}</span>
-          <span class="ml-auto text-[10px] font-mono text-neutral-400">${street.roadType.toUpperCase()}</span>
-        </div>
-        <h4 class="font-bold text-sm text-[#121212] mb-0.5">${street.name}</h4>
-        <p class="text-xs text-neutral-600 mb-2">${street.district} / ${street.city}</p>
-        
-        <!-- Micro Info Badges: Legal Basis, Hotline, Department -->
-        <div class="flex items-center gap-1.5 py-1.5 border-y border-neutral-200 my-2">
-          <span class="text-[10px] font-mono text-neutral-400 font-bold">BİLGİ:</span>
-          
-          <button 
-            type="button" 
-            title="⚖️ Yasal Dayanak: ${authorityMeta.legalBasis.replace(/"/g, '&quot;')} (Görmek için tıkla)" 
-            onclick="const p = this.closest('.leaflet-popup-content'); const d = p.querySelector('.popup-dynamic-info'); d.style.display = (d.dataset.type === 'legal' && d.style.display === 'block') ? 'none' : 'block'; d.dataset.type = 'legal'; d.innerHTML = '<strong class=\\'text-[#1D4ED8]\\'>⚖️ Yasal Dayanak:</strong><br/>${authorityMeta.legalBasis.replace(/'/g, "\\'")}'"
-            class="px-1.5 py-0.5 rounded-xl border border-neutral-300 bg-neutral-50 hover:bg-blue-50 hover:border-[#1D4ED8] text-xs font-mono cursor-pointer flex items-center gap-1 transition"
-          >
-            <span>⚖️</span>
-            <span class="text-[9px] font-bold">Dayanak</span>
-          </button>
-
-          <a 
-            href="tel:${authorityMeta.contactPhone.replace(/\D/g, '') || '153'}" 
-            title="📞 İhbar Hattı: ${authorityMeta.contactPhone.replace(/"/g, '&quot;')} (Aramak için tıkla)" 
-            class="px-1.5 py-0.5 rounded-xl border border-neutral-300 bg-neutral-50 hover:bg-emerald-50 hover:border-[#047857] text-xs font-mono cursor-pointer flex items-center gap-1 text-[#047857] transition"
-          >
-            <span>📞</span>
-            <span class="text-[9px] font-bold">${authorityMeta.contactPhone.split(' ')[0]}</span>
-          </a>
-
-          <button 
-            type="button" 
-            title="🏢 Yetkili Birim: ${authorityMeta.departmentName.replace(/"/g, '&quot;')} (Görmek için tıkla)" 
-            onclick="const p = this.closest('.leaflet-popup-content'); const d = p.querySelector('.popup-dynamic-info'); d.style.display = (d.dataset.type === 'dept' && d.style.display === 'block') ? 'none' : 'block'; d.dataset.type = 'dept'; d.innerHTML = '<strong class=\\'text-[#6B21A8]\\'>🏢 Birim:</strong><br/>${authorityMeta.departmentName.replace(/'/g, "\\'")}'"
-            class="px-1.5 py-0.5 rounded-xl border border-neutral-300 bg-neutral-50 hover:bg-purple-50 hover:border-[#6B21A8] text-xs font-mono cursor-pointer flex items-center gap-1 transition"
-          >
-            <span>🏢</span>
-            <span class="text-[9px] font-bold">Birim</span>
-          </button>
-        </div>
-
-        <div class="popup-dynamic-info hidden text-[10px] bg-[#F8F9FA] p-2 rounded-xl border border-neutral-300 font-sans mb-2 leading-relaxed"></div>
-
-        <div class="text-[10px] text-neutral-500 font-mono flex items-center justify-between border-t border-neutral-200 pt-1">
-          <span>Şerit: ${street.laneCount}</span>
-          <span>Hız Limiti: ${street.speedLimit} km/s</span>
-        </div>
-      `;
-      polyline.bindPopup(popupContent);
+      // StreetDetailPanel is the only detail surface.
 
       polylinesGroupRef.current?.addLayer(polyline);
 
@@ -714,6 +696,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     onSelectStreet,
     onToggleMultiSelectStreet,
     currentZoom,
+    preview, viewportVersion,
   ]);
 
   // RENDER REAL-TIME UTILITY WORKS LAYER
@@ -849,24 +832,26 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const handleZoomIn = () => mapInstanceRef.current?.zoomIn();
   const handleZoomOut = () => mapInstanceRef.current?.zoomOut();
   const handleResetView = () => {
-    mapInstanceRef.current?.setView([39.0, 35.0], 6); // Whole Turkey overview
+    onSelectCity?.('ALL');
+    onSelectStreet(null);
+    mapInstanceRef.current?.fitBounds([[35.7,25.5],[42.2,45]], {padding:[12,12]}); // Whole Turkey overview
   };
 
   const activeWorkCount = utilityWorks.filter((w) => w.standardWorkingHours.activeNow).length;
-  const paintedRoadCount = streets.length;
+  const paintedRoadCount = shown;
 
   return (
-    <div className="relative w-full h-full min-h-[500px] bg-[#E9ECEF] overflow-hidden select-none flex-1">
+    <div className="relative w-full h-full min-h-0 bg-[#E9ECEF] overflow-hidden select-none flex-1">
       {/* Map Container */}
       <div 
         id="leaflet-map" 
         ref={mapContainerRef} 
         className="absolute inset-0 w-full h-full z-0" 
-        style={{ minHeight: '500px' }}
+
       />
 
       {/* Floating Top Left Controls: Compact, Sleek Bar */}
-      <div className="absolute top-3 left-3 z-20 flex flex-col gap-2 max-w-[calc(100%-80px)]">
+      <div className="absolute top-3 left-3 z-20 flex flex-col gap-2 max-w-[calc(100%-70px)]">
         <div className="flex flex-wrap items-center gap-1.5 bg-white/95 backdrop-blur-xs p-1.5 rounded-xl border border-neutral-300 shadow-md">
           {/* 81 Provinces Selector */}
           <div className="flex items-center text-xs font-mono">
@@ -874,7 +859,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             <select
               value={selectedCity}
               onChange={(e) => onSelectCity && onSelectCity(e.target.value)}
-              className="bg-transparent py-1 pr-2 text-xs font-bold font-mono text-[#121212] focus:outline-none cursor-pointer max-w-[150px] truncate"
+              className="bg-transparent py-1 pr-2 text-xs font-bold font-mono text-[#121212] focus:outline-none cursor-pointer max-w-[92px] sm:max-w-[150px] truncate"
               title="Şehir Seçimi"
             >
               <option value="ALL">🇹🇷 Tüm Türkiye</option>
@@ -893,10 +878,10 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             onClick={() => scanCurrentBounds(true)}
             disabled={isScanningRoads}
             className="bg-[#121212] hover:bg-neutral-800 text-white px-2.5 py-1 text-xs font-mono font-bold flex items-center gap-1.5 transition shadow-xs"
-            title="Ekranda görünen alandaki tüm cadde ve sokakları OpenStreetMap'ten indirip kanuna göre boyar"
+            title="Harita merkezindeki adlandırılmış yolları yükle"
           >
             <RefreshCw className={`w-3 h-3 text-amber-400 ${isScanningRoads ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">{isScanningRoads ? 'Boyanıyor...' : 'Yolları Boya'}</span>
+            <span className="hidden sm:inline">{preview.length?'Önizleme':isScanningRoads ? 'Yükleniyor…' : 'Yolları Boya'}</span>
             <span className="bg-amber-400 text-black px-1 py-0.2 text-[10px] font-bold">
               {paintedRoadCount}
             </span>
@@ -920,7 +905,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
             {/* On-Demand Layers Popover Card */}
             {isLayersOpen && (
-              <div className="absolute top-full left-0 mt-2 w-64 bg-white rounded-xl border border-neutral-300 shadow-2xl p-3 z-50 text-xs font-sans space-y-3 animate-in fade-in zoom-in-95 duration-150">
+              <div className="absolute top-full right-0 mt-2 w-60 bg-white rounded-xl border border-neutral-300 shadow-2xl p-3 z-50 text-xs font-sans space-y-3 animate-in fade-in zoom-in-95 duration-150">
                 <div className="flex items-center justify-between pb-1.5 border-b border-neutral-200">
                   <span className="font-black uppercase text-[11px] text-[#121212]">Harita & Katmanlar</span>
                   <button onClick={() => setIsLayersOpen(false)} className="text-neutral-400 hover:text-black">
@@ -990,7 +975,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             ) : (
               <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" />
             )}
-            <span className="truncate">{liveScanMessage}</span>
+            <span className="whitespace-normal">{liveScanMessage}</span>
           </div>
         )}
 

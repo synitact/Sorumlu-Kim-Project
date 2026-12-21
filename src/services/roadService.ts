@@ -222,14 +222,17 @@ const overpassCoordinatesCache = new Map<string, StreetSegment | null>();
 const OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ];
 
-async function queryRoads(query:string) {
+async function queryRoads(query:string, signal?:AbortSignal) {
   for (const endpoint of OVERPASS_ENDPOINTS) {
+    if (signal?.aborted) throw signal.reason;
     try {
+      const timeout=AbortSignal.timeout(endpoint.includes('mail.ru')?12000:4800);
       const response = await fetch(endpoint, {
         method:'POST', body:new URLSearchParams({data:query}),
-        signal:AbortSignal.timeout(15000)
+        signal: signal ? AbortSignal.any([signal,timeout]) : timeout
       });
       if (!response.ok) continue;
       const data = await response.json();
@@ -246,7 +249,8 @@ export async function fetchLiveRoadsFromOverpass(
   north: number,
   east: number,
   provinceName: string,
-  districtName?: string
+  districtName?: string,
+  signal?: AbortSignal
 ): Promise<StreetSegment[]> {
   // Round to 3 decimal digits for cache key (~100m grid)
   const cacheKey = `${south.toFixed(3)},${west.toFixed(3)},${north.toFixed(3)},${east.toFixed(3)}_${provinceName}_${districtName ?? ""}`;
@@ -255,21 +259,17 @@ export async function fetchLiveRoadsFromOverpass(
   }
 
   // Overpass query for roads
-  const query = `
-    [out:json][timeout:12];
-    (
-      way["highway"~"motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|residential|unclassified|living_street"](${south},${west},${north},${east});
-    );
-    out body geom 180;
-  `;
+  const query = '[out:json][timeout:8];way["highway"]["name"](' +
+    [south,west,north,east].map(n=>n.toFixed(5)).join(',') + ');out body geom 300;';
 
   try {
-    const data = await queryRoads(query);
+    const data = await queryRoads(query,signal);
     const parsedStreets: StreetSegment[] = [];
 
     data.elements.forEach((elem: any) => {
       if (elem.type === 'way' && elem.geometry && elem.geometry.length >= 2) {
         const tags = elem.tags || {};
+        if (!/^(motorway|trunk|primary|secondary|tertiary)(_link)?$|^(residential|unclassified|living_street|service|track)$/.test(tags.highway)) return;
         const coords: [number, number][] = elem.geometry.map((pt: any) => [pt?.lat, pt?.lon]);
         if (!validPath(coords)) return;
         
@@ -322,7 +322,7 @@ export async function fetchLiveRoadsFromOverpass(
     });
 
     if (overpassBoundingBoxCache.size >= 40) overpassBoundingBoxCache.delete(overpassBoundingBoxCache.keys().next().value!);
-    overpassBoundingBoxCache.set(cacheKey, parsedStreets);
+    if (parsedStreets.length) overpassBoundingBoxCache.set(cacheKey, parsedStreets);
     return parsedStreets;
   } catch (err) {
     throw err;
@@ -400,12 +400,13 @@ export async function geocodeSearch(query: string): Promise<GeoPlace[]> {
 export async function fetchRoadByOsmWay(
   osmId: number,
   provinceName: string,
-  districtName?: string
+  districtName?: string,
+  knownWay?: {id:number,tags:Record<string,string>,geometry:{lat:number,lon:number}[]}
 ): Promise<StreetSegment | null> {
   try {
     const query = `[out:json][timeout:12];way(${osmId});out body geom;`;
-    const data = await queryRoads(query);
-    const el = (data.elements || []).find((e: any) => e.type === 'way' && e.geometry && e.geometry.length >= 2);
+    const data = knownWay ? null : await queryRoads(query);
+    const el = knownWay ?? (data.elements || []).find((e: any) => e.type === 'way' && e.geometry && e.geometry.length >= 2);
     if (!el || el.id !== osmId || !el.tags?.highway) return null;
 
     const tags = el.tags || {};
@@ -459,7 +460,7 @@ export async function fetchRoadAtLocation(lat: number, lng: number): Promise<Str
 
   try {
     // 1. Fast reverse-geocode via Nominatim
-    const nomUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`;
+    const nomUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=17&layer=address&polygon_geojson=1&addressdetails=1`;
     const res = await fetch(nomUrl, { signal: AbortSignal.timeout(15000),
       headers: { Accept: 'application/json' },
     });
@@ -471,7 +472,12 @@ export async function fetchRoadAtLocation(lat: number, lng: number): Promise<Str
     const provinceName = address.province || address.state || address.city || 'Türkiye';
     const districtName = address.town || address.county || address.district || address.city_district || '';
     if (geoData.osm_type !== 'way' || !Number.isSafeInteger(geoData.osm_id)) return null;
-    const segment = await fetchRoadByOsmWay(geoData.osm_id, provinceName, districtName);
+    const line = geoData.geojson;
+    const known = geoData.class === 'highway' && line?.type==='LineString' ? {
+      id:geoData.osm_id, tags:{highway:geoData.type, name:geoData.name||address.road, 'addr:suburb':address.neighbourhood||address.suburb},
+      geometry:line.coordinates.map(([lon,lat]:number[])=>({lat,lon}))
+    } : undefined;
+    const segment = await fetchRoadByOsmWay(geoData.osm_id, provinceName, districtName,known);
     if (overpassCoordinatesCache.size >= 100) overpassCoordinatesCache.delete(overpassCoordinatesCache.keys().next().value!);
     if (segment) overpassCoordinatesCache.set(coordKey, segment);
     return segment;

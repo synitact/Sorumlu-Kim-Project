@@ -63,7 +63,7 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
           <Section title="4. Harita ve arama için üçüncü taraflar">
             Haritayı ve adres aramasını sağlayabilmek için aşağıdaki bağımsız servislere teknik istek gönderilir. Bu servisler isteği karşılamak için IP adresinizi ve (arama yaparken) yazdığınız metni görebilir; bu, kendi gizlilik politikalarına tabidir:
             <ul className="list-disc list-inside mt-1.5 space-y-0.5 text-neutral-600">
-              <li>OpenStreetMap — Nominatim &amp; Overpass (yol verisi ve arama)</li>
+              <li>OpenStreetMap — Nominatim, harita katmanı ve Overpass (overpass-api.de, private.coffee, maps.mail.ru). Yol sorguları görünen bölgenin sınırlarını veya yol numarasını içerir.</li>
               <li>Esri / ArcGIS (harita görüntüsü)</li>
               <li>Google Fonts (yazı tipleri)</li>
             </ul>

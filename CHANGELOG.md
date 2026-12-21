@@ -4,6 +4,11 @@ Sorumlu Kim? projesinde **gün gün** ne yaptığımızın kaydı. En yeni en ü
 
 ---
 
+## 1.7.0
+- Sokak adları ve renkli yol önizlemesi ilk açılışta görünür. Önizleme çizgileri kayıt kimliği olarak kullanılmaz.
+- Şehir geçişi ve tıklama çakışması giderildi. Yakın yol hesabında çizgi üzerindeki ara noktalar da kullanılır.
+- OpenStreetMap vektör katmanı ve yedek Overpass servisi eklendi.
+
 ## 1.6.0
 - 61 il ve yol numarası eşleşmesi ile iki otoyol ve iki belediye kaydı için kaynak bağlantıları eklendi. 171 örnekte 11 tahmin değişti.
 - Siirt Ekmekçiler yoluna çalışma kaydı, Aydın Denizli Bulvarı için kesim uyarısı ve dilekçe kontrolü eklendi.
