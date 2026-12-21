@@ -99,6 +99,7 @@ export interface AuthorityMeta {
 }
 
 export interface StreetSegment {
+  routeRef?: string;
   id: string;
   name: string;
   roadType: RoadType;
@@ -128,6 +129,8 @@ export interface StreetSegment {
 }
 
 export interface Complaint {
+  ticket?: string;
+  roadSnapshot?: StreetSegment;
   id: string;
   streetId: string;
   streetName: string;
@@ -154,6 +157,8 @@ export interface Complaint {
 }
 
 export interface AuthorityCorrectionProposal {
+  roadSnapshot?: StreetSegment;
+  ticket?: string;
   id: string;
   streetId: string;
   streetName: string;
@@ -163,6 +168,7 @@ export interface AuthorityCorrectionProposal {
   reason: string;
   submittedBy: string;
   submittedAt: string;
+  myVote?: boolean;
   votesFor: number;
   votesAgainst: number;
   status: 'inceleniyor' | 'onaylandi' | 'reddedildi';
@@ -187,4 +193,4 @@ export interface PetitionFormData {
   referenceNo: string;
 }
 
-export type ViewTab = 'harita' | 'sikayetler' | 'isi_haritasi' | 'dilekce' | 'istatistikler' | 'kamu_calismalari';
+export type ViewTab = 'rehber'|'menu'|'admin'| 'harita' | 'sikayetler' | 'isi_haritasi' | 'dilekce' | 'istatistikler' | 'kamu_calismalari';

@@ -1,3 +1,6 @@
+import {Star} from 'lucide-react';
+import {services,directory} from './Navbar';
+import {evidence} from '../services/evidence';
 import React, { useState } from 'react';
 import {
   Share2,
@@ -27,6 +30,7 @@ import { AUTHORITIES_META, CATEGORY_DETAILS, UTILITY_CATEGORIES_META, SEVERITY_B
 import { AuthorityInfoBadges } from './AuthorityInfoBadges';
 
 interface StreetDetailPanelProps {
+  issue:number; setIssue:(i:number)=>void;starred:boolean;toggleStar:()=>void;
   street: StreetSegment;
   onClose: () => void;
   onOpenPetition: (street: StreetSegment) => void;
@@ -40,7 +44,7 @@ interface StreetDetailPanelProps {
 }
 
 export const StreetDetailPanel: React.FC<StreetDetailPanelProps> = ({
-  street,
+  street,issue,setIssue,starred,toggleStar,
   onClose,
   onOpenPetition,
   onOpenComplaintModal,
@@ -52,13 +56,14 @@ export const StreetDetailPanel: React.FC<StreetDetailPanelProps> = ({
   onSelectUtilityWork,
 }) => {
   const meta = AUTHORITIES_META[street.authorityType];
+  const source = evidence(street.city, street.name, typeof street.routeRef === 'string' ? street.routeRef : '', street.district);
   const streetComplaints = complaints.filter((c) => c.streetId === street.id);
   const streetUtilityWorks = utilityWorks.filter((w) => w.streetId === street.id);
 
   const [shared, setShared] = useState(false);
   const handleShare = async () => {
     const authority = street.authorityCustomName || meta.fullNamePrefix;
-    const text = `${street.name} (${street.district}, ${street.city}) yolunun bakım/onarım sorumlusu:\n${authority}\n\nSorumlu Kim? ile öğren: ${window.location.href}`;
+    const text = `${street.name} (${street.district}, ${street.city}) yolunun tahmini bakım/onarım sorumlusu:\n${authority}\n\nSorumlu Kim? ile öğren: ${window.location.href}`;
     try {
       if (navigator.share) {
         await navigator.share({ title: 'Sorumlu Kim?', text });
@@ -73,7 +78,7 @@ export const StreetDetailPanel: React.FC<StreetDetailPanelProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-xl border border-neutral-300 shadow-sm flex flex-col max-h-[85vh] lg:max-h-[calc(100vh-140px)] overflow-hidden text-[#121212]">
+    <div className="sk-card bg-white rounded-xl border border-neutral-300 shadow-sm flex flex-col max-h-[55dvh] lg:max-h-[calc(100dvh-190px)] overflow-hidden text-[#121212]">
       {/* Header Banner with Authority Color Indicator */}
       <div 
         className="p-3.5 border-b border-neutral-300 relative flex items-start justify-between gap-3 bg-white"
@@ -106,6 +111,7 @@ export const StreetDetailPanel: React.FC<StreetDetailPanelProps> = ({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
+          <button aria-label="Favori" aria-pressed={starred} onClick={toggleStar}><Star size={20} fill={starred?'#2563eb':'none'}/></button>
           <button
             onClick={handleShare}
             className={`p-1.5 rounded-lg transition ${shared ? 'text-[#047857] bg-emerald-50' : 'text-neutral-400 hover:text-[#1D4ED8] hover:bg-neutral-100'}`}
@@ -125,6 +131,15 @@ export const StreetDetailPanel: React.FC<StreetDetailPanelProps> = ({
 
       {/* Body Content - Scrollable */}
       <div className="p-3.5 space-y-3.5 overflow-y-auto flex-1 text-xs bg-white">
+        <div className="sk-summary">
+          <small>{source?'Kaynak mevcut · Kesimi teyit edin':'Tahmini kurum'}</small>
+          <strong>{street.authorityCustomName || meta.name}</strong>
+          {source&&<a href={source.url} target="_blank" rel="noreferrer">{source.label}</a>}
+          <select aria-label="Hizmet seçin" value={issue} onChange={e=>setIssue(Number(e.target.value))}><option value={-1}>Hangi konuda yardım gerekiyor?</option>{services.map(([s],i)=><option key={s} value={i}>{s}</option>)}</select>
+          {issue>=0&&<p>{services[issue][1]}</p>}
+          <div><button className="sk-primary" onClick={()=>onOpenComplaintModal(street)}>Bildir</button><button onClick={()=>onOpenPetition(street)}>Dilekçe</button><a href={street.authorityType==='KGM'?'tel:159':directory} target="_blank" rel="noreferrer">{street.authorityType==='KGM'?'Ara · 159':'e-Devlet'}</a></div>
+        </div>
+        <details><summary className="font-semibold cursor-pointer py-3">Yol bilgileri ve diğer işlemler</summary>
         {/* Real-time Public Utility Works Section (If Any on this street) */}
         {streetUtilityWorks.length > 0 ? (
           <div className="space-y-2">
@@ -134,7 +149,7 @@ export const StreetDetailPanel: React.FC<StreetDetailPanelProps> = ({
                 DEVAM EDEN KAMU ALTYAPI ÇALIŞMASI ({streetUtilityWorks.length})
               </span>
               <span className="bg-red-50 text-red-700 border border-red-200 px-1.5 py-0.2 text-[9px] font-mono font-bold">
-                AYKOME SCADA CANLI
+                Çalışma bilgisi
               </span>
             </div>
 
@@ -243,15 +258,21 @@ export const StreetDetailPanel: React.FC<StreetDetailPanelProps> = ({
 
           <div>
             <div className="font-black text-sm text-[#121212]">
-              {street.authorityCustomName || meta.fullNamePrefix}
+              Tahmini kurum · {street.authorityCustomName || meta.fullNamePrefix}
             </div>
             <div className="text-[11px] text-neutral-600 font-medium mt-0.5">
               {meta.departmentName}
             </div>
           </div>
 
+          {source && <a href={source.url} target="_blank" rel="noreferrer" className="text-xs underline">
+            {source.label}
+          </a>}
+          {source?.municipalNote && <a href={source.municipalNote} target="_blank" rel="noreferrer" className="text-xs underline">
+            Güzelhisar 832 ada 8 parsel cephesinde Büyükşehir sorumluluğu bildirmiştir. Kesimi teyit edin.
+          </a>}
           {/* Interactive Info Badges: Legal Basis, Contact Hotline, Department, Specs, Verification */}
-          <AuthorityInfoBadges street={street} variant="detailed" />
+
         </div>
 
         {/* Road Specs Grid */}
@@ -265,13 +286,13 @@ export const StreetDetailPanel: React.FC<StreetDetailPanelProps> = ({
           <div className="bg-[#F8F9FA] p-2 rounded-xl border border-neutral-300">
             <div className="text-[10px] text-neutral-500">ŞERİT SAYISI</div>
             <div className="text-xs font-bold text-[#121212]">
-              {street.laneCount === 0 ? 'Yaya Alanı' : `${street.laneCount} Şerit`}
+              {!street.laneCount ? 'Veri yok' : `${street.laneCount} Şerit`}
             </div>
           </div>
           <div className="bg-[#F8F9FA] p-2 rounded-xl border border-neutral-300">
-            <div className="text-[10px] text-neutral-500">KRONİK SKOR</div>
-            <div className={`text-xs font-bold ${street.chronicScore > 60 ? 'text-[#C2410C]' : 'text-[#047857]'}`}>
-              %{street.chronicScore}
+            <div className="text-[10px] text-neutral-500">AÇIK KAYIT</div>
+            <div className={`text-xs font-bold ${street.chronicScore >= 70 ? 'text-[#C2410C]' : 'text-[#047857]'}`}>
+              {street.complaintsCount ? '%' + street.chronicScore : 'Veri yok'}
             </div>
           </div>
         </div>
@@ -311,25 +332,18 @@ export const StreetDetailPanel: React.FC<StreetDetailPanelProps> = ({
             </button>
           </div>
 
-          {/* Authority Correction Community Trigger */}
+
+        {/* Authority Correction Community Trigger */}
           <button
             onClick={() => onOpenCorrectionModal(street)}
             className="w-full bg-white hover:bg-neutral-50 text-neutral-600 hover:text-black py-1.5 px-2 border border-dashed border-neutral-400 text-[11px] font-mono flex items-center justify-center gap-1.5 transition"
           >
             <HelpCircle className="w-3.5 h-3.5 text-neutral-500" />
-            <span>Sorumlu Kurum Yanlış mı? (Topluluk Teyidi)</span>
+            <span>Sorumlu Kurum Yanlış mı? (Öneri kaydet)</span>
           </button>
         </div>
 
-        {/* Community Verification Status */}
-        <div className="bg-[#F8F9FA] p-2 rounded-xl border border-neutral-300 text-[11px] flex items-center justify-between font-mono">
-          <span className="text-neutral-500">Topluluk Teyidi:</span>
-          <div className="flex items-center gap-2">
-            <span className="text-[#047857] font-bold">✓ {street.communityVotes.correct} Doğru</span>
-            <span className="text-neutral-300">|</span>
-            <span className="text-red-600 font-bold">✗ {street.communityVotes.incorrect} Yanlış</span>
-          </div>
-        </div>
+        </details><p className="text-xs">Kurum ve konum tahminidir. Otoyollarda ilgili kesimin işletmesini ayrıca kontrol edin. Öneriler ve oylar bu cihazda tutulur.</p>
 
         {/* Recent Complaints for this street */}
         <div className="pt-1">

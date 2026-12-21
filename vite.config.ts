@@ -8,6 +8,9 @@ export default defineConfig(() => {
     // Relative base so assets resolve under the GitHub Pages project subpath
     // (e.g. username.github.io/Sorumlu-Kim-Project/) as well as at the root.
     base: './',
+    build: { rollupOptions: {output: {manualChunks: {
+      react: ['react','react-dom'], map: ['leaflet'], motion: ['motion/react']
+    }}}},
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {

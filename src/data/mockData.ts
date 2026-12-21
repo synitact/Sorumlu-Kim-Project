@@ -29,8 +29,8 @@ export const AUTHORITIES_META: Record<AuthorityType, AuthorityMeta> = {
   },
   ILCE: {
     type: 'ILCE',
-    name: 'İlçe Belediyesi',
-    shortName: 'İlçe Bel.',
+    name: 'Yerel Belediye',
+    shortName: 'Yerel Bel.',
     fullNamePrefix: 'İLÇE BELEDİYE BAŞKANLIĞI',
     departmentName: 'Fen İşleri Müdürlüğü / Yol ve Asfalt Şefliği',
     color: '#047857', // Emerald Green

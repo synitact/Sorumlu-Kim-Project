@@ -57,19 +57,6 @@ export const UtilityWorksView: React.FC<UtilityWorksViewProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<UtilityWorkCategory | 'ALL'>('ALL');
   const [selectedSeverity, setSelectedSeverity] = useState<WorkSeverity | 'ALL'>('ALL');
   const [activeNowOnly, setActiveNowOnly] = useState(false);
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [lastSyncTimestamp, setLastSyncTimestamp] = useState('22.08.2026 02:15:44');
-
-  const handleSyncRefresh = () => {
-    setIsSyncing(true);
-    setTimeout(() => {
-      setIsSyncing(false);
-      const now = new Date();
-      setLastSyncTimestamp(
-        `${now.toLocaleDateString('tr-TR')} ${now.toLocaleTimeString('tr-TR')}`
-      );
-    }, 800);
-  };
 
   // Filtered Works
   const filteredWorks = useMemo(() => {
@@ -135,7 +122,7 @@ export const UtilityWorksView: React.FC<UtilityWorksViewProps> = ({
                   Devam Eden Belediye & Kamu Altyapı Çalışmaları
                 </h1>
                 <span className="bg-blue-50 text-[#1D4ED8] border border-blue-200 text-[10px] font-mono font-bold px-1.5 py-0.5">
-                  AYKOME / SCADA ENTEGRASYONU
+                  CANLI VERİ BAĞLI DEĞİL
                 </span>
               </div>
               <p className="text-xs text-neutral-600">
@@ -145,24 +132,6 @@ export const UtilityWorksView: React.FC<UtilityWorksViewProps> = ({
           </div>
         </div>
 
-        {/* Live Sync Status & Trigger */}
-        <div className="flex items-center gap-2 font-mono text-xs self-start md:self-auto bg-[#F8F9FA] p-2 rounded-xl border border-neutral-300">
-          <div className="flex items-center gap-1.5 text-neutral-600 text-[11px]">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-            <span>Canlı Veri Senkronizasyonu:</span>
-            <span className="font-bold text-[#121212]">{lastSyncTimestamp}</span>
-          </div>
-
-          <button
-            onClick={handleSyncRefresh}
-            disabled={isSyncing}
-            className="flex items-center gap-1 bg-white hover:bg-neutral-100 rounded-xl border border-neutral-300 px-2 py-1 text-[11px] font-bold text-[#121212] shadow-xs"
-            title="AYKOME ve Su/Gaz İdareleri API Verisini Yenile"
-          >
-            <RefreshCw className={`w-3 h-3 text-[#1D4ED8] ${isSyncing ? 'animate-spin' : ''}`} />
-            <span>{isSyncing ? 'Güncelleniyor...' : 'Yenile'}</span>
-          </button>
-        </div>
       </div>
 
       {/* Summary KPI Cards Grid */}
@@ -170,7 +139,7 @@ export const UtilityWorksView: React.FC<UtilityWorksViewProps> = ({
         <div className="bg-white rounded-xl border border-neutral-300 p-3">
           <div className="text-[10px] text-neutral-500 uppercase font-bold">KAYITLI KAMU ÇALIŞMASI</div>
           <div className="text-xl font-black text-[#121212] mt-0.5">{metrics.total}</div>
-          <div className="text-[10px] text-neutral-500 mt-1">AYKOME Onaylı Ruhsatlı Alan</div>
+          <div className="text-[10px] text-neutral-500 mt-1">Yüklenen kayıtlar</div>
         </div>
 
         <div className="bg-white rounded-xl border border-neutral-300 p-3">

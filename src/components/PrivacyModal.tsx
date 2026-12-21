@@ -40,8 +40,8 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
               <Lock className="w-4 h-4" /> Kısaca: Sizi takip etmiyoruz
             </div>
             <ul className="space-y-1 text-[#065f46]">
-              <li className="flex gap-1.5"><Check className="w-3.5 h-3.5 mt-0.5 shrink-0" /> Sunucumuz veya veritabanımız <strong>yok</strong> — hiçbir bilginiz bize gelmez.</li>
-              <li className="flex gap-1.5"><Check className="w-3.5 h-3.5 mt-0.5 shrink-0" /> Üyelik/hesap <strong>yok</strong>; kimliğinizi istemiyoruz.</li>
+              <li className="flex gap-1.5"><Check className="w-3.5 h-3.5 mt-0.5 shrink-0" /> Bildirimler cihazda saklanır. Proje ekibine iletim için ayrıca onayınız gerekir.</li>
+              <li className="flex gap-1.5"><Check className="w-3.5 h-3.5 mt-0.5 shrink-0" /> Üyelik/hesap <strong>yok</strong>; anonim bildirim için kimlik gerekmez.</li>
               <li className="flex gap-1.5"><Check className="w-3.5 h-3.5 mt-0.5 shrink-0" /> Dilekçe bilgileriniz (ad, T.C., telefon) <strong>yalnızca sizin tarayıcınızda</strong> işlenir, PDF cihazınızda üretilir; hiçbir yere gönderilmez.</li>
               <li className="flex gap-1.5"><Check className="w-3.5 h-3.5 mt-0.5 shrink-0" /> Reklam takip çerezi ve analitik <strong>kullanmıyoruz</strong>.</li>
             </ul>
@@ -53,17 +53,17 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
           </Section>
 
           <Section title="2. Hangi verileri işliyoruz?">
-            Uygulamanın <strong>sunucusu yoktur</strong>; tamamen tarayıcınızda çalışır. Kişisel verilerinizi toplayan, saklayan veya bize aktaran bir arka uç bulunmaz. Dilekçe oluştururken girdiğiniz ad, T.C. kimlik no, telefon ve adres bilgileri yalnızca o anda, cihazınızda PDF üretmek için kullanılır ve tarafımıza iletilmez.
+            Şikâyet ve öneriler cihazda saklanır. Merkezi bağlantı etkinse ayrı onayınızla yol numarası, başlık veya yol adı, kategori veya önerilen kurum ve metin Supabase üzerinde proje ekibine iletilir. Ad alanı paylaşılmaz. Serbest metne kişisel bilgi yazmayın. Hizmet sağlayıcı bağlantı bilgilerini işleyebilir. Dilekçe oluştururken girdiğiniz ad, T.C. kimlik no, telefon ve adres bilgileri yalnızca o anda, cihazınızda PDF üretmek için kullanılır ve tarafımıza iletilmez.
           </Section>
 
           <Section title="3. Tarayıcınızda saklananlar (localStorage)">
-            Deneyiminizi hatırlamak için bazı tercihler <strong>yalnızca kendi cihazınızda</strong> saklanır: tema (gece/gündüz), karşılama ekranını gördüğünüz bilgisi ve uygulama içinde yazdığınız şikayet/öneri taslakları. Bunlar bize gönderilmez; tarayıcı ayarlarınızdan istediğiniz an silebilirsiniz.
+            Deneyiminizi hatırlamak için bazı tercihler <strong>yalnızca kendi cihazınızda</strong> saklanır: tema (gece/gündüz), karşılama ekranını gördüğünüz bilgisi ve uygulama içinde yazdığınız şikayet/öneri taslakları. Yerel kopyaları tarayıcı ayarlarınızdan istediğiniz an silebilirsiniz.
           </Section>
 
           <Section title="4. Harita ve arama için üçüncü taraflar">
             Haritayı ve adres aramasını sağlayabilmek için aşağıdaki bağımsız servislere teknik istek gönderilir. Bu servisler isteği karşılamak için IP adresinizi ve (arama yaparken) yazdığınız metni görebilir; bu, kendi gizlilik politikalarına tabidir:
             <ul className="list-disc list-inside mt-1.5 space-y-0.5 text-neutral-600">
-              <li>OpenStreetMap — Nominatim &amp; Overpass (yol verisi ve arama)</li>
+              <li>OpenStreetMap — Nominatim, harita katmanı ve Overpass (overpass-api.de, private.coffee, maps.mail.ru). Yol sorguları görünen bölgenin sınırlarını veya yol numarasını içerir.</li>
               <li>Esri / ArcGIS (harita görüntüsü)</li>
               <li>Google Fonts (yazı tipleri)</li>
             </ul>
@@ -78,7 +78,7 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ onClose }) => {
           </Section>
 
           <Section title="7. KVKK kapsamındaki haklarınız">
-            6698 sayılı KVKK m.11 uyarınca kişisel verilerinize dair haklarınız saklıdır. Bize aktarılan bir veriniz olmadığından silme/düzeltme talepleriniz cihazınızdaki verilerle sınırlıdır; bunları tarayıcınızdan doğrudan yönetebilirsiniz.
+            6698 sayılı KVKK m.11 uyarınca kişisel verilerinize dair haklarınız saklıdır. Cihazdaki kopyayı silmek merkezi kaydı silmez. Gönderilen kayıtlar için alındı numaranızı saklayın.
           </Section>
 
           <p className="text-[10px] text-neutral-400 pt-1 border-t border-neutral-100">

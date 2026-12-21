@@ -4,6 +4,67 @@ Sorumlu Kim? projesinde **gün gün** ne yaptığımızın kaydı. En yeni en ü
 
 ---
 
+## 1.7.0
+- Sokak adları ve renkli yol önizlemesi ilk açılışta görünür. Önizleme çizgileri kayıt kimliği olarak kullanılmaz.
+- Şehir geçişi ve tıklama çakışması giderildi. Yakın yol hesabında çizgi üzerindeki ara noktalar da kullanılır.
+- OpenStreetMap vektör katmanı ve yedek Overpass servisi eklendi.
+
+## 1.6.0
+- 61 il ve yol numarası eşleşmesi ile iki otoyol ve iki belediye kaydı için kaynak bağlantıları eklendi. 171 örnekte 11 tahmin değişti.
+- Siirt Ekmekçiler yoluna çalışma kaydı, Aydın Denizli Bulvarı için kesim uyarısı ve dilekçe kontrolü eklendi.
+
+## 1.5.0
+- Chrome ve Edge için ortak geçici PostgreSQL testi eklendi. İlk alındı kaybında aynı kayıt numarasıyla tekrar gönderim sınandı.
+
+## 1.4.0
+- 81 ilde 171 yol örneği ve 456 OSM kaydı kontrol edildi. İl anahtarları önceden hesaplanır. Sınırlamalar FIELD.md içinde.
+
+## 1.3.0
+- GPS reddi, çevrimdışı kayıt, mobil form, tekrar ve PDF indirme sınamaları. Yüklenmiş yolun eksik ilçesi adres aramasıyla tamamlanır.
+
+## 1.2.0
+- Yol adından yapılan kurum çıkarımları daraltıldı. İlçesi bilinmeyen yerel yollar için dilekçe hedefi kontrolü eklendi.
+
+## 1.1.0
+- Adres sonucundan ilçe aktarımı ve harita hizmeti hata yanıtlarında yedek sunucu denemesi eklendi.
+
+## 1.0.0
+- Yerel sürüm. Anonim şikâyet ve öneriler, yol geometrisi ve oylar tarayıcıda saklanır.
+- Kurum tahmini ve veri kapsamı açıklamaları güncellendi. Arama sonuçlarında geç yanıtlar elenir.
+- Merkezi iletim varsayılan olarak kapalıdır. Canlı kurum entegrasyonu yoktur.
+
+## 0.9.0
+- Chrome ve geçici PostgreSQL kontrolleri, anonim gönderim ve tekrar testleri.
+
+## 0.8.0
+- Harita önbelleği sınırı, istek zaman aşımı ve PDF kodunun ayrı yüklenmesi.
+
+## 0.7.0
+- Farklı kurumlara tek dilekçe ve boş metin kontrolleri, pano ve PDF hata bildirimi.
+
+## 0.6.0
+- Anonim giriş varsayılanı, yerel tekrar ve oy değiştirme kontrolleri.
+
+## 0.5.0
+- Açık onaylı isteğe bağlı proje gelen kutusu, alındı numarası ve PostgreSQL şeması.
+
+## 0.4.0
+- Yol uzunlukları koordinatlardan hesaplanır. Ters aramada yapay yol çizilmez.
+
+## 0.3.0
+- Yeni şikâyetler yol geometrisini de saklar. Örnek yollar ve varsayılan dilekçe yolu kaldırıldı.
+- İstatistiklerde şehir ve kurum filtreleri uygulanır. Sabit çözüm süreleri kaldırıldı.
+
+## 0.2.0
+- Açık şikâyet oranları yalnızca yerel kayıtlardan hesaplanır. Veri olmayan yollar sıralanmaz.
+- GPS hatasında sahte konum, varsayılan şikâyet yolu ve sahte canlı senkronizasyon kaldırıldı.
+- Dağıtım öncesinde tip kontrolü ve testler zorunlu.
+
+## 0.1.0
+- Şikâyet ve öneri kayıtlarında biçim, kimlik ve yazma hatası kontrolleri eklendi.
+- Örnek kayıtlar ayrıldı. Eski kamu çalışmaları anahtarı değiştirilmeden bırakıldı.
+- Kayıtlar yalnızca bu tarayıcıda tutulur. Merkezi kayıt ve resmî iletim yoktur.
+
 ## 27.10.2026
 
 - 🎛️ **Sekmeler sakin segment kontrolüne çevrildi**: üstteki 6 sekme artık tek bir gri tepsi içinde beyaz "aktif pastil" ile gösteriliyor (modern app hissi, tutarlı yuvarlak köşe); gece modu uyumlu, çalışma sayısı rozeti korundu
